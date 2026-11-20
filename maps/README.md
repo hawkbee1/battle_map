@@ -50,6 +50,14 @@ Normandy bocage: 10 × 50 km of the Vire valley, from south of Isigny-sur-Mer do
 through Saint-Lô (Lambert-93 397–407 km E, 6,867–6,917 km N). OpenStreetMap data of
 2026-11-05, heights fetched on 2026-11-05.
 
+Re-imported on 2026-11-20 from the same downloads, with two rules more: trees of woods
+and forests never on a road, and towns built up in blocks of buildings (`blocks` in the
+import file). OpenStreetMap puts buildings on only about 15 % of a town's residential
+land, the rest being gardens, yards and small streets; the designer wants towns as
+buildings, so every free town street cell becomes a building, grouped with the
+buildings already there in blocks of at most 4 × 4 cells: 270,434 building cells in
+50,205 objects, where there were 81,741 cells in 46,519 objects.
+
 Corrections by hand:
 - Starting points (in `import.yaml`): HQs at the two ends and spread between them for 3
   to 5 teams; eight relics two by two at the same distance from the middle row, one in
@@ -65,4 +73,5 @@ Corrections by hand:
 2,850 to 2,949 down; Lambert-93 403–404 km E, 6,887.5–6,888.5 km N), for playtests: a
 stream with two bridges, roads, hedgerows and woods, 81 m of relief. OpenStreetMap data and
 heights fetched on 2026-11-08. HQs north and south for two teams; five relics, the
-`relics_to_hold` of `battle.yaml`. Built from its import file with no correction by hand.
+`relics_to_hold` of `battle.yaml`. Built from its import file with no correction by hand; re-imported on 2026-11-20 with
+the trees of its wood off its road (it has no town).

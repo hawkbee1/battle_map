@@ -27,7 +27,8 @@ real-time team battle game (stack decision 5 of the plan).
   with their hit points and armour type; the client will make its meshes.
 - **Maps from real data** (`package:battle_map/map_import.dart`): an import file
   (`import.yaml`) picks an area in Lambert-93 and rules that turn OpenStreetMap
-  elements into terrain, bridges and objects. `bin/fetch_map_sources.dart` fetches the
+  elements into terrain, bridges and objects, then build up a terrain (the towns) in
+  blocks of buildings. `bin/fetch_map_sources.dart` fetches the
   IGN RGE ALTI heights and the OpenStreetMap elements, `bin/import_map.dart` makes the
   source map to correct by hand, `bin/preview_map.dart` draws it, and
   `bin/source_map.dart` turns a built map back into a source map. The maps, their

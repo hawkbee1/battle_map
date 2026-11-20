@@ -53,6 +53,11 @@ void main() {
         (spec.objects[2].shape, spec.objects[2].eachCell),
         (ObjectShape.line, true),
       );
+      final town = spec.blocks.single;
+      expect(
+        (town.terrain, town.type, town.blockCells),
+        ('town_street', 'building', 2),
+      );
       expect(spec.teams[2], [const CellRef(0, 0), const CellRef(9, 7)]);
       expect(spec.relics.last, const CellRef(5, 7, surface: 'sky'));
       expect(spec.keys, {
@@ -95,6 +100,7 @@ void main() {
       expect(spec.areas, isEmpty);
       expect(spec.lines, isEmpty);
       expect(spec.objects, isEmpty);
+      expect(spec.blocks, isEmpty);
     });
 
     test('refuses a file out of the format, naming the key', () {
@@ -129,6 +135,16 @@ void main() {
           replaced('shape: line, each_cell: true', 'shape: line, each_cell: 1'),
         ),
         throwsImport('objects[2].each_cell', 'must be true or false'),
+      );
+      expect(
+        () => ImportSpec.parse(replaced('block_cells: 2', 'block_cells: 0')),
+        throwsImport('blocks[0].block_cells', 'must be positive'),
+      );
+      expect(
+        () => ImportSpec.parse(
+          replaced('terrain: town_street, type', 'terrain: city, type'),
+        ),
+        throwsImport('blocks[0].terrain', 'is not in terrain_index'),
       );
       expect(
         () => ImportSpec.parse(replaced('  2: [[0, 0]', '  two: [[0, 0]')),

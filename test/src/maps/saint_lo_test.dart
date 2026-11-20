@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_map/map_import.dart';
@@ -93,6 +94,38 @@ void main() {
         ),
         hasLength(1),
       );
+    });
+
+    test('its towns are built up: every town street cell holds an object '
+        'or a starting point, its buildings in blocks of 4 × 4 cells at '
+        'most', () {
+      final street = map.spec.terrainIndex.indexOf('town_street');
+      final held = {
+        for (final feature in map.features.features) ...feature.cells,
+        ...map.spec.relics,
+        for (final starts in map.spec.teams.values) ...starts,
+      };
+      final free = [
+        for (var y = 0; y < map.depth; y++)
+          for (var x = 0; x < map.width; x++)
+            if (map.terrain[y * map.width + x] == street &&
+                !held.contains(CellRef(x, y)))
+              CellRef(x, y),
+      ];
+      final buildings = map.features.features.where(
+        (feature) => feature.type == 'building',
+      );
+      final inTowns = buildings.where(
+        (building) => building.cells.any(
+          (cell) => map.terrain[cell.y * map.width + cell.x] == street,
+        ),
+      );
+
+      expect(free, isEmpty);
+      expect(inTowns.map((block) => block.cells.length).reduce(math.max), 16);
+      // Blocks keep the objects few: one per OpenStreetMap building
+      // before, 46,519 of them.
+      expect(buildings.length, lessThan(60000));
     });
 
     test('credits its sources as their licences require', () {

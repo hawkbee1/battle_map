@@ -124,6 +124,32 @@ final class ObjectRule {
   final Set<String> notOn;
 }
 
+/// {@template block_rule}
+/// Builds up the cells of [terrain], after the objects: the cells no object
+/// or starting point holds become objects of [type], and those already of
+/// [type] on it are regrouped with them, by blocks: the cells of one square
+/// of [blockCells] × [blockCells] that touch side by side make one object.
+/// A town drawn as streets and yards becomes blocks of buildings, fewer and
+/// bigger than one per cell.
+/// {@endtemplate}
+final class BlockRule {
+  /// {@macro block_rule}
+  const new({
+    required this.terrain,
+    required this.type,
+    required this.blockCells,
+  });
+
+  /// The terrain built up.
+  final String terrain;
+
+  /// The object type of the blocks, a key of `terrain.yaml` `objects`.
+  final String type;
+
+  /// The side of a block's square, in cells.
+  final int blockCells;
+}
+
 /// {@template import_spec}
 /// An import file (stack decision 5, authoring step 1): the area to take
 /// from real data, the map it becomes, the rules that turn OpenStreetMap
@@ -135,7 +161,8 @@ final class ObjectRule {
 /// heights come from [elevation]. Each cell starts as [ground]; [areas],
 /// then [lines], are painted in order, a later rule over an earlier one,
 /// but land never over water. An element takes the first rule it passes
-/// in each list. The [objects] are placed last, in order.
+/// in each list. The [objects] are placed next, in order, and the [blocks]
+/// build up their terrains last.
 /// {@endtemplate}
 final class ImportSpec {
   /// {@macro import_spec}
@@ -155,6 +182,7 @@ final class ImportSpec {
     required this.objects,
     required this.teams,
     required this.relics,
+    this.blocks = const [],
   });
 
   /// Reads an import file. Throws a [MapFormatException] naming the key.
@@ -222,6 +250,14 @@ final class ImportSpec {
                 : const {},
           ),
       ],
+      blocks: [
+        for (final node in list('blocks'))
+          BlockRule(
+            terrain: terrain(node.child('terrain')),
+            type: node.child('type').string,
+            blockCells: node.child('block_cells').positive,
+          ),
+      ],
       teams: {
         for (final (count, starts) in root.child('teams').entries)
           int.tryParse(count) ?? starts.fail('team counts are whole numbers'): [
@@ -270,6 +306,9 @@ final class ImportSpec {
 
   /// The object rules, in placing order.
   final List<ObjectRule> objects;
+
+  /// The block rules, in order, after the objects.
+  final List<BlockRule> blocks;
 
   /// The HQ starting points, one per team, by team count.
   final Map<int, List<CellRef>> teams;

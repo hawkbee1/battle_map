@@ -45,8 +45,15 @@ objects:
   - {tags: {natural: tree}, type: tree, shape: point, not_on: [road]}
   - {tags: {natural: tree_row}, type: tree, shape: line, each_cell: true, not_on: [road]}
   - {tags: {barrier: hedge}, type: tree, shape: line, each_cell: true, not_on: [road]}
-  - {tags: {landuse: forest}, type: tree, shape: area, each_cell: true}
-  - {tags: {natural: wood}, type: tree, shape: area, each_cell: true}
+  - {tags: {landuse: forest}, type: tree, shape: area, each_cell: true, not_on: [road]}
+  - {tags: {natural: wood}, type: tree, shape: area, each_cell: true, not_on: [road]}
+
+# Towns are built up last: every cell of town street that no object or
+# starting point holds becomes a building, and the buildings on town streets
+# are regrouped with them, in blocks of at most 4 × 4 cells (40 × 40 m), so a
+# town is blocks of buildings between its roads, and few objects.
+blocks:
+  - {terrain: town_street, type: building, block_cells: 4}
 
 # Starting points, placed by hand (authoring step 3) on open grass or road.
 # HQs at the two ends; five relics, relics_to_hold of battle.yaml (RELIC-17).

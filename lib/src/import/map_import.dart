@@ -115,6 +115,7 @@ final class _Importer {
       if (start.surface == groundSurface) taken.add((start.x, start.y));
     }
     _objects(projected);
+    _blocks();
     _countTerrain();
     return MapImport(
       map: MapData(
@@ -413,6 +414,92 @@ final class _Importer {
         '$count elements, $placed objects',
       );
     }
+  }
+
+  void _blocks() {
+    for (final (index, rule) in spec.blocks.indexed) {
+      final built = spec.terrainIndex.indexOf(rule.terrain);
+      bool onTerrain(CellRef cell) =>
+          terrain[indexOf((cell.x, cell.y))] == built;
+      final cells = <(int, int)>{};
+      var regrouped = 0;
+      for (final (at, feature) in features.indexed.toList()) {
+        if (feature.kind != FeatureKind.object ||
+            feature.type != rule.type ||
+            !feature.cells.any(onTerrain)) {
+          continue;
+        }
+        regrouped++;
+        cells.addAll([
+          for (final cell in feature.cells.where(onTerrain)) (cell.x, cell.y),
+        ]);
+        features[at] = MapFeature(
+          kind: feature.kind,
+          type: feature.type,
+          cells: [
+            for (final cell in feature.cells)
+              if (!onTerrain(cell)) cell,
+          ],
+          armorType: feature.armorType,
+        );
+      }
+      features.removeWhere((feature) => feature.cells.isEmpty);
+      var filled = 0;
+      for (var y = 0; y < depth; y++) {
+        for (var x = 0; x < width; x++) {
+          if (terrain[indexOf((x, y))] == built && taken.add((x, y))) {
+            cells.add((x, y));
+            filled++;
+          }
+        }
+      }
+      final blocks = _blocksOf(cells, rule.blockCells);
+      features.addAll([
+        for (final block in blocks)
+          MapFeature(
+            kind: FeatureKind.object,
+            type: rule.type,
+            cells: [for (final (x, y) in block) CellRef(x, y)],
+          ),
+      ]);
+      report.add(
+        'blocks[$index] ${rule.terrain} → ${rule.type}: $filled cells '
+        'built up, $regrouped objects regrouped, ${blocks.length} objects',
+      );
+    }
+  }
+
+  /// [cells] by squares of [side] × [side], then by the groups of a square
+  /// that touch side by side; each group from its north-west cell, row by
+  /// row, and the groups in the same order.
+  static List<List<(int, int)>> _blocksOf(Set<(int, int)> cells, int side) {
+    final sorted = cells.toList()
+      ..sort((a, b) => a.$2 != b.$2 ? a.$2 - b.$2 : a.$1 - b.$1);
+    final left = cells.toSet();
+    final blocks = <List<(int, int)>>[];
+    for (final first in sorted) {
+      if (!left.remove(first)) continue;
+      final square = (first.$1 ~/ side, first.$2 ~/ side);
+      final block = [first];
+      for (var next = 0; next < block.length; next++) {
+        final (x, y) = block[next];
+        for (final neighbour in [
+          (x + 1, y),
+          (x - 1, y),
+          (x, y + 1),
+          (x, y - 1),
+        ]) {
+          if ((neighbour.$1 ~/ side, neighbour.$2 ~/ side) == square &&
+              left.remove(neighbour)) {
+            block.add(neighbour);
+          }
+        }
+      }
+      blocks.add(
+        block..sort((a, b) => a.$2 != b.$2 ? a.$2 - b.$2 : a.$1 - b.$1),
+      );
+    }
+    return blocks;
   }
 
   void _countTerrain() {

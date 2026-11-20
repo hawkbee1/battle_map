@@ -29,6 +29,8 @@ objects:
   - {tags: {barrier: hedge}, type: tree, shape: line, each_cell: true}
   - {tags: {landuse: forest}, type: tree, shape: area, each_cell: true}
   - {tags: {barrier: wall}, type: wall, shape: area}
+blocks:
+  - {terrain: town_street, type: building, block_cells: 2}
 teams:
   2: [[0, 0], [9, 7]]
 relics: [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7, sky]]

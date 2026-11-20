@@ -225,6 +225,63 @@ void main() {
       );
     });
 
+    test('builds up a town in blocks: its free cells and its buildings '
+        'regrouped by squares, each square by the cells that touch', () {
+      final result = importTest([
+        // Town on columns 0 to 4, rows 2 to 5, but for a road on row 4.
+        area({'landuse': 'residential'}, 0, 2, 5, 4),
+        way({'highway': 'track'}, [(0, 4.5), (5, 4.5)]),
+        // A building of two cells, one on the town and one off it.
+        area({'building': 'yes'}, 4, 2, 2, 1),
+        // A building off the town: left as it is.
+        area({'building': 'yes'}, 8, 0, 1, 1),
+        // A tree in the town keeps its cell.
+        node({'natural': 'tree'}, 1.5, 3.5),
+      ]);
+      final map = result.map;
+      final buildings = ofType(map, 'building');
+
+      expect(buildings.map((b) => b.cells), [
+        // What the town left of the two-cell building.
+        [const CellRef(5, 2)],
+        [const CellRef(8, 0)],
+        // Squares of 2 × 2 cells: (0, 2) to (1, 3) without the tree.
+        [const CellRef(0, 2), const CellRef(1, 2), const CellRef(0, 3)],
+        [
+          const CellRef(2, 2),
+          const CellRef(3, 2),
+          const CellRef(2, 3),
+          const CellRef(3, 3),
+        ],
+        [const CellRef(4, 2), const CellRef(4, 3)],
+        [const CellRef(0, 5), const CellRef(1, 5)],
+        [const CellRef(2, 5), const CellRef(3, 5)],
+        [const CellRef(4, 5)],
+      ]);
+      expect(cellsOf(ofType(map, 'tree')), {(1, 3)});
+      expect(
+        result.report,
+        contains(
+          'blocks[0] town_street → building: 13 cells built up, '
+          '1 objects regrouped, 6 objects',
+        ),
+      );
+    });
+
+    test('a block splits where its cells do not touch inside its square', () {
+      final result = importTest([
+        area({'landuse': 'residential'}, 6, 2, 2, 2),
+        // A tree on each of the other diagonal: two blocks of one cell.
+        node({'natural': 'tree'}, 7.5, 2.5),
+        node({'natural': 'tree'}, 6.5, 3.5),
+      ]);
+
+      expect(ofType(result.map, 'building').map((b) => b.cells), [
+        [const CellRef(6, 2)],
+        [const CellRef(7, 3)],
+      ]);
+    });
+
     test('keeps the starting points, writes the attribution, and passes the '
         'builder', () {
       final result = importTest([
