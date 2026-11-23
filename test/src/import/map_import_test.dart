@@ -40,6 +40,40 @@ void main() {
       expect(map.heights.sublist(0, 6), [12, 0, 0, 0xFFFF, 13, 12]);
     });
 
+    test('takes the heights in steps of height_step_m, each the mean of the '
+        'height_mean_cells around it, cells with no data left out', () {
+      final spec = ImportSpec.parse(
+        testImportYaml.replaceFirst(
+          'tile_size: 4\n',
+          'tile_size: 4\nheight_step_m: 0.1\nheight_mean_cells: 3\n',
+        ),
+      );
+      final map = importMap(
+        spec: spec,
+        elevationBil: bil(
+          metres: 10,
+          // (0, 0) higher, (2, 2) and the south-east corner with no data.
+          set: {
+            0: 14,
+            22: -99999,
+            for (final index in [68, 69, 78, 79]) index: -99999,
+          },
+        ),
+        osm: const OsmExtract(elements: [], timestamp: '2026-11-20T00:00:00Z'),
+        water: const {'river', 'lake'},
+        elevationFetched: '2026-11-20',
+      ).map;
+
+      expect(map.spec.heightStepM, 0.1);
+      // (14 + 3 × 10) / 4 at the corner; (14 + 7 × 10) / 8 beside it.
+      expect(map.heights[0], 110);
+      expect(map.heights[11], 105);
+      expect(map.heights[22], 100);
+      expect(map.heightM(0), closeTo(11, 1e-9));
+      // Only cells with no data around: from zero.
+      expect(map.heights[79], 0);
+    });
+
     test('refuses an elevation file of the wrong size', () {
       expect(
         () => importTest(const [], elevation: Uint8List(12)),
@@ -223,6 +257,46 @@ void main() {
         result.report,
         contains('objects[0] building=* → building: 3 elements, 2 objects'),
       );
+    });
+
+    test('with block_cells, an each-cell rule puts one object on each '
+        'block of the cells it takes', () {
+      final spec = ImportSpec.parse(
+        testImportYaml
+            .replaceFirst(
+              'shape: line, each_cell: true',
+              'shape: line, each_cell: true, block_cells: 2',
+            )
+            .replaceFirst(
+              'shape: area, each_cell: true',
+              'shape: area, each_cell: true, block_cells: 2',
+            ),
+      );
+      final map = importMap(
+        spec: spec,
+        elevationBil: bil(metres: 10),
+        osm: OsmExtract(
+          elements: [
+            way({'barrier': 'hedge'}, [(0.5, 4.5), (4.5, 4.5)]),
+            area({'landuse': 'forest'}, 6, 2, 2, 2),
+          ],
+          timestamp: '2026-11-20T00:00:00Z',
+        ),
+        water: const {'river', 'lake'},
+        elevationFetched: '2026-11-20',
+      ).map;
+
+      expect(ofType(map, 'tree').map((tree) => tree.cells), [
+        [const CellRef(0, 4), const CellRef(1, 4)],
+        [const CellRef(2, 4), const CellRef(3, 4)],
+        [const CellRef(4, 4)],
+        [
+          const CellRef(6, 2),
+          const CellRef(7, 2),
+          const CellRef(6, 3),
+          const CellRef(7, 3),
+        ],
+      ]);
     });
 
     test('builds up a town in blocks: its free cells and its buildings '

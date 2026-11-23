@@ -69,9 +69,26 @@ Corrections by hand:
 
 ## saint_lo_1km
 
-1 × 1 km of the Vire valley's bocage inside `saint_lo` (its cells 600 to 699 across and
-2,850 to 2,949 down; Lambert-93 403–404 km E, 6,887.5–6,888.5 km N), for playtests: a
-stream with two bridges, roads, hedgerows and woods, 81 m of relief. OpenStreetMap data and
-heights fetched on 2026-11-08. HQs north and south for two teams; five relics, the
-`relics_to_hold` of `battle.yaml`. Built from its import file with no correction by hand; re-imported on 2026-11-20 with
-the trees of its wood off its road (it has no town).
+1 × 1 km of the Vire valley's bocage inside `saint_lo` (Lambert-93 403–404 km E,
+6,887.5–6,888.5 km N), for playtests: the Vire with two bridges, roads, tree rows and
+woods, 81 m of relief. Its cells are **2 m** (500 × 500 cells, four tiles), so that its
+roads and river keep their real shape and width (decision 241): roads are as wide as
+French roads (6 m tertiary, 5 m minor roads, 3 m tracks), the Vire is its OpenStreetMap
+water area, and buildings have their real outline.
+
+What 2 m cells need, in its import file:
+- `height_step_m: 0.1`: heights in decimetres, since a whole metre between two cells 2 m
+  apart is a 27° slope, steeper than wheeled units climb;
+- `height_mean_cells: 3`: each height is the mean of the 3 × 3 cells around it. The IGN
+  WMS gives heights finer than its grid by repeating them two by two, and the steps
+  between the pairs raised the cell edges too steep for tracked units from 1.7 % to
+  4.0 %; with the mean, 1.9 %, as at 10 m;
+- `block_cells: 5` on trees, tree rows and walls: one object per square of 10 × 10 m,
+  as at 10 m, rather than a tree every 2 m. Every cell of a wood still holds a tree,
+  for forest concealment.
+
+Heights fetched on 2026-11-20. OpenStreetMap data of 2026-11-08: the public Overpass
+endpoint now refuses automated clients, so the import reused the extract fetched on
+2026-11-08 for the same area. HQs north and south for two teams; five relics, the
+`relics_to_hold` of `battle.yaml`, where they were on the map of 10 m cells. Built from its
+import file with no correction by hand.

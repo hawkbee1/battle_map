@@ -51,12 +51,12 @@ List<String> attributionOf({
 }
 
 /// The first map from real data (stack decision 5, authoring step 1): the
-/// area of [spec], its heights from [elevationBil] (whole metres, from
-/// zero), its terrain and objects from [osm] by the rules of [spec], and
-/// the starting points of [spec]. [water] names the water terrains:
-/// land never covers them and objects never stand on them. Throws a
-/// [MapFormatException] when [elevationBil] does not hold one height per
-/// cell.
+/// area of [spec], its heights from [elevationBil] (in steps of its
+/// `heightStepM`, from zero), its terrain and objects from [osm] by the
+/// rules of [spec], and the starting points of [spec]. [water] names the
+/// water terrains: land never covers them and objects never stand on them.
+/// Throws a [MapFormatException] when [elevationBil] does not hold one
+/// height per cell.
 MapImport importMap({
   required ImportSpec spec,
   required Uint8List elevationBil,
@@ -122,6 +122,7 @@ final class _Importer {
         spec: MapSpec(
           name: spec.name,
           cellSizeM: spec.cellSizeM,
+          heightStepM: spec.heightStepM,
           tileSize: spec.tileSize,
           terrainIndex: spec.terrainIndex,
           teams: spec.teams,
@@ -151,12 +152,40 @@ final class _Importer {
       );
     }
     final values = ByteData.sublistView(bil);
+    double? at(int x, int y) =>
+        switch (values.getFloat32((y * width + x) * 4, Endian.little)) {
+          final metres when metres < _noData => null,
+          final metres => metres,
+        };
+    // The mean of the square of heightMeanCells around each cell, its
+    // cells with no data left out.
+    final reach = spec.heightMeanCells ~/ 2;
+    double? mean(int x, int y) {
+      if (reach == 0) return at(x, y);
+      var sum = 0.0;
+      var count = 0;
+      for (var j = y - reach; j <= y + reach; j++) {
+        for (var i = x - reach; i <= x + reach; i++) {
+          if (i < 0 || j < 0 || i >= width || j >= depth) continue;
+          if (at(i, j) case final metres?) {
+            sum += metres;
+            count++;
+          }
+        }
+      }
+      return count == 0 ? null : sum / count;
+    }
+
     return Uint16List.fromList([
-      for (var index = 0; index < width * depth; index++)
-        switch (values.getFloat32(index * 4, Endian.little)) {
-          final metres when metres < _noData => 0,
-          final metres => metres.round().clamp(0, 0xFFFF),
-        },
+      for (var y = 0; y < depth; y++)
+        for (var x = 0; x < width; x++)
+          switch (mean(x, y)) {
+            null => 0,
+            final metres => (metres / spec.heightStepM).round().clamp(
+              0,
+              0xFFFF,
+            ),
+          },
     ]);
   }
 
@@ -393,12 +422,13 @@ final class _Importer {
           }
         }
         if (kept.isEmpty) continue;
-        for (final group
-            in rule.eachCell
-                ? [
-                    for (final c in kept) [c],
-                  ]
-                : [kept]) {
+        for (final group in switch (rule) {
+          ObjectRule(eachCell: false) => [kept],
+          ObjectRule(blockCells: 1) => [
+            for (final c in kept) [c],
+          ],
+          _ => _blocksOf(kept.toSet(), rule.blockCells),
+        }) {
           features.add(
             MapFeature(
               kind: FeatureKind.object,

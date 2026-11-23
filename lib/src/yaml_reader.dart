@@ -98,6 +98,9 @@ final class YamlReader {
     _ => fail('must be a number'),
   };
 
+  /// This value as a number above zero.
+  double get positiveNumber => number > 0 ? number : fail('must be positive');
+
   /// This value as true or false.
   bool get boolean => switch (value) {
     final bool flag => flag,

@@ -222,8 +222,13 @@ final class MapData {
   /// Rows, north to south.
   final int depth;
 
-  /// The ground height of each cell, in metres, row by row.
+  /// The ground height of each cell, in steps of the map file's
+  /// `heightStepM` above the map's base, row by row: [heightM] gives it in
+  /// metres.
   final Uint16List heights;
+
+  /// The ground height of the cell at [index] (`y × width + x`), in metres.
+  double heightM(int index) => heights[index] * spec.heightStepM;
 
   /// The terrain index of each cell, row by row.
   final Uint8List terrain;

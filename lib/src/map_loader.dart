@@ -104,7 +104,7 @@ final class HostMapLoader extends MapLoader<HostMap> {
       final height = map.heights[index];
       final terrainIndex = map.terrain[index];
       return shared[height << 8 | terrainIndex] ??= NavCell(
-        height: height.toDouble(),
+        height: height * map.spec.heightStepM,
         terrain: names[terrainIndex],
       );
     }, growable: false);

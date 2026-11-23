@@ -53,9 +53,9 @@ void main(List<String> arguments) {
 img.Image _draw(MapData map) {
   final image = img.Image(width: map.width, height: map.depth);
   final names = map.spec.terrainIndex;
-  int height(int x, int y) =>
-      map.heights[y.clamp(0, map.depth - 1) * map.width +
-          x.clamp(0, map.width - 1)];
+  double height(int x, int y) => map.heightM(
+    y.clamp(0, map.depth - 1) * map.width + x.clamp(0, map.width - 1),
+  );
   for (var y = 0; y < map.depth; y++) {
     for (var x = 0; x < map.width; x++) {
       final (r, g, b) =

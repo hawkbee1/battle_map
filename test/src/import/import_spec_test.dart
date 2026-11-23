@@ -89,6 +89,24 @@ void main() {
       expect('$building', 'building=*');
     });
 
+    test('heights in finer steps, as the mean of the cells around, and '
+        'objects in blocks of cells', () {
+      final spec = ImportSpec.parse(
+        replaced(
+          'tile_size: 4\n',
+          'tile_size: 4\nheight_step_m: 0.1\nheight_mean_cells: 3\n',
+        ).replaceFirst(
+          'shape: line, each_cell: true',
+          'shape: line, each_cell: true, block_cells: 5',
+        ),
+      );
+
+      expect((testSpec.heightStepM, testSpec.heightMeanCells), (1, 1));
+      expect((spec.heightStepM, spec.heightMeanCells), (0.1, 3));
+      expect(testSpec.objects[2].blockCells, 1);
+      expect(spec.objects[2].blockCells, 5);
+    });
+
     test('defaults: tiles of 256 cells, no rules', () {
       final spec = ImportSpec.parse(
         testImportYaml
@@ -135,6 +153,28 @@ void main() {
           replaced('shape: line, each_cell: true', 'shape: line, each_cell: 1'),
         ),
         throwsImport('objects[2].each_cell', 'must be true or false'),
+      );
+      expect(
+        () => ImportSpec.parse(
+          replaced('tile_size: 4\n', 'tile_size: 4\nheight_step_m: -1\n'),
+        ),
+        throwsImport('height_step_m', 'must be positive'),
+      );
+      expect(
+        () => ImportSpec.parse(
+          replaced('tile_size: 4\n', 'tile_size: 4\nheight_mean_cells: 2\n'),
+        ),
+        throwsImport('height_mean_cells', 'must be odd'),
+      );
+      expect(
+        () => ImportSpec.parse(
+          replaced(
+            'type: tree, shape: point',
+            'type: tree, shape: point, '
+                'block_cells: 2',
+          ),
+        ),
+        throwsImport('objects[1].block_cells', 'needs each_cell'),
       );
       expect(
         () => ImportSpec.parse(replaced('block_cells: 2', 'block_cells: 0')),

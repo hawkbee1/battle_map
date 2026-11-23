@@ -36,7 +36,8 @@ final class MapFormatException implements Exception {
 
 /// {@template map_spec}
 /// The map file (stack decision 5, MAP-02, MAP-03): its name, cell size,
-/// tile size, the terrain type of each index of the terrain images, the
+/// height step, tile size, the terrain type of each index of the terrain
+/// images, the
 /// HQ starting points for each team count it supports (HQ-01) and the
 /// relics' starting cells (RELIC-02), and the [attribution] its sources
 /// require. A built map also gives its size in cells ([width], [depth]).
@@ -49,6 +50,7 @@ final class MapSpec {
     required this.terrainIndex,
     required this.teams,
     required this.relics,
+    this.heightStepM = 1,
     this.tileSize = 256,
     this.attribution = const [],
     this.width,
@@ -65,6 +67,9 @@ final class MapSpec {
     return MapSpec(
       name: root.child('name').string,
       cellSizeM: root.child('cell_size_m').number,
+      heightStepM: root.has('height_step_m')
+          ? root.child('height_step_m').positiveNumber
+          : 1,
       tileSize: root.has('tile_size') ? root.child('tile_size').positive : 256,
       terrainIndex: [
         for (final index in root.child('terrain_index').items) index.string,
@@ -89,6 +94,11 @@ final class MapSpec {
 
   /// The side of a cell, in metres (10 m in stack decision 5).
   final double cellSizeM;
+
+  /// The metres of one step of the height images: 1 unless the map gives
+  /// `height_step_m`. Small cells need finer heights, or a whole metre
+  /// between two cells is a slope no vehicle climbs.
+  final double heightStepM;
 
   /// The side of a tile, in cells (256 in stack decision 5).
   final int tileSize;
@@ -119,6 +129,7 @@ final class MapSpec {
       'version: $mapFormatVersion',
       'name: $name',
       'cell_size_m: $cellSizeM',
+      if (heightStepM != 1) 'height_step_m: $heightStepM',
       'tile_size: $tileSize',
       if (width != null) 'width: $width',
       if (depth != null) 'depth: $depth',

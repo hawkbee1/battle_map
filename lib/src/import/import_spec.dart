@@ -95,8 +95,11 @@ enum ObjectShape {
 /// {@template object_rule}
 /// Puts objects of [type] on the elements that pass [filter], at their
 /// [shape]: one object on all its cells, or one on each cell with
-/// [eachCell]. Never on water, on a cell of a terrain in [notOn], on a
-/// cell another object holds, or on a starting point.
+/// [eachCell], or with [blockCells] above 1 one on each block: the cells
+/// of one square of [blockCells] × [blockCells] that touch side by side,
+/// so that small cells still get one tree a few metres across. Never on
+/// water, on a cell of a terrain in [notOn], on a cell another object
+/// holds, or on a starting point.
 /// {@endtemplate}
 final class ObjectRule {
   /// {@macro object_rule}
@@ -105,6 +108,7 @@ final class ObjectRule {
     required this.type,
     required this.shape,
     this.eachCell = false,
+    this.blockCells = 1,
     this.notOn = const {},
   });
 
@@ -117,8 +121,13 @@ final class ObjectRule {
   /// Point, line or area.
   final ObjectShape shape;
 
-  /// One object on each cell, rather than one on all of them.
+  /// One object on each cell, or on each block of [blockCells], rather
+  /// than one on all of them.
   final bool eachCell;
+
+  /// With [eachCell], the side of a block's square, in cells: 1 for one
+  /// object a cell.
+  final int blockCells;
 
   /// The terrain types it leaves free.
   final Set<String> notOn;
@@ -158,11 +167,12 @@ final class BlockRule {
 ///
 /// The map covers [width] × [depth] cells of [cellSizeM] from its
 /// north-west corner ([originX], [originY]) in Lambert-93 metres; its
-/// heights come from [elevation]. Each cell starts as [ground]; [areas],
-/// then [lines], are painted in order, a later rule over an earlier one,
-/// but land never over water. An element takes the first rule it passes
-/// in each list. The [objects] are placed next, in order, and the [blocks]
-/// build up their terrains last.
+/// heights come from [elevation], in steps of [heightStepM], each the mean
+/// of the [heightMeanCells] × [heightMeanCells] cells around it. Each cell
+/// starts as [ground]; [areas], then [lines], are painted in order, a later
+/// rule over an earlier one, but land never over water. An element takes
+/// the first rule it passes in each list. The [objects] are placed next, in
+/// order, and the [blocks] build up their terrains last.
 /// {@endtemplate}
 final class ImportSpec {
   /// {@macro import_spec}
@@ -182,6 +192,8 @@ final class ImportSpec {
     required this.objects,
     required this.teams,
     required this.relics,
+    this.heightStepM = 1,
+    this.heightMeanCells = 1,
     this.blocks = const [],
   });
 
@@ -214,6 +226,15 @@ final class ImportSpec {
       width: root.child('width').positive,
       depth: root.child('depth').positive,
       cellSizeM: root.child('cell_size_m').number,
+      heightStepM: root.has('height_step_m')
+          ? root.child('height_step_m').positiveNumber
+          : 1,
+      heightMeanCells: switch (root.has('height_mean_cells')) {
+        false => 1,
+        true when root.child('height_mean_cells').positive.isOdd =>
+          root.child('height_mean_cells').positive,
+        true => root.child('height_mean_cells').fail('must be odd'),
+      },
       tileSize: root.has('tile_size') ? root.child('tile_size').positive : 256,
       terrainIndex: terrainIndex,
       ground: terrain(root.child('ground')),
@@ -245,6 +266,14 @@ final class ImportSpec {
               _ => node.child('shape').fail('must be point, line or area'),
             },
             eachCell: node.has('each_cell') && node.child('each_cell').boolean,
+            blockCells: switch (node.has('block_cells')) {
+              false => 1,
+              true
+                  when node.has('each_cell') &&
+                      node.child('each_cell').boolean =>
+                node.child('block_cells').positive,
+              true => node.child('block_cells').fail('needs each_cell'),
+            },
             notOn: node.has('not_on')
                 ? {for (final item in node.child('not_on').items) terrain(item)}
                 : const {},
@@ -288,6 +317,16 @@ final class ImportSpec {
 
   /// The side of a cell, in metres.
   final double cellSizeM;
+
+  /// The metres of one step of the height image: 1 unless the file gives
+  /// `height_step_m`.
+  final double heightStepM;
+
+  /// The side, in cells, of the square around a cell whose heights it
+  /// takes the mean of: 1 unless the file gives `height_mean_cells`, odd.
+  /// The IGN WMS gives heights finer than its grid by repeating them, so
+  /// small cells get steps between flat pairs: the mean smooths them out.
+  final int heightMeanCells;
 
   /// The side of a tile, in cells.
   final int tileSize;

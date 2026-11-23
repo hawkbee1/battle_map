@@ -199,9 +199,13 @@ final class _Checker {
           fail('is off the map', cell: cell, object: name);
           continue;
         }
-        final ground = map.heights[y * map.width + x];
+        final ground = map.heightM(y * map.width + x);
         if (island.heightM <= ground) {
-          fail('is not above the ground ($ground m)', cell: cell, object: name);
+          fail(
+            'is not above the ground (${_metres(ground)} m)',
+            cell: cell,
+            object: name,
+          );
         }
         cells[(x, y)] = island.terrain;
       }
@@ -337,4 +341,11 @@ final class _Checker {
       }
     }
   }
+}
+
+/// [metres] to the centimetre, without a decimal point when whole: a
+/// height of 300 steps of 0.1 m is 30 m, not 30.000000000000004.
+String _metres(double metres) {
+  final rounded = (metres * 100).round() / 100;
+  return rounded == rounded.roundToDouble() ? '${rounded.round()}' : '$rounded';
 }

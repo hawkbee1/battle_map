@@ -6,8 +6,9 @@
 The **map format, builder and loader** of Battle Team, a 3D, massive, persistent,
 real-time team battle game (stack decision 5 of the plan).
 
-- **The format**: a map is cut into tiles of 256 × 256 cells of 10 m. Each tile has a
-  16-bit height image (`heights.png`, metres above the map's base), an indexed terrain
+- **The format**: a map is cut into tiles of 256 × 256 cells of 10 m, or smaller as its
+  `map.yaml` says. Each tile has a 16-bit height image (`heights.png`, in steps of the
+  map's `height_step_m`, 1 m unless it says, above the map's base), an indexed terrain
   image (`terrain.png`, one index of the map's `terrain_index` per cell) and a features
   file (`objects.yaml`: objects, constructions, links and floating islands). The map
   file (`map.yaml`) gives the cell and tile sizes, the terrain index, the HQ starting

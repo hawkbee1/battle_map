@@ -33,6 +33,16 @@ void main() {
       expect(spec({'tile_size: 4\n': ''}).tileSize, 256);
     });
 
+    test('heights are in steps of 1 m unless the map says otherwise, and '
+        'a finer step writes back', () {
+      final fine = spec({'tile_size: 4': 'height_step_m: 0.1\ntile_size: 4'});
+
+      expect(spec().heightStepM, 1);
+      expect(spec().toYaml(), isNot(contains('height_step_m')));
+      expect(fine.heightStepM, 0.1);
+      expect(MapSpec.parse(fine.toYaml()).heightStepM, 0.1);
+    });
+
     test('writes a built map file that reads back the same', () {
       final built = MapSpec.parse(spec().toYaml(width: 12, depth: 8));
 
@@ -91,6 +101,11 @@ void main() {
         ({'cell_size_m: 10': 'cell_size_m: ten'}, 'cell_size_m', 'number'),
         ({'tile_size: 4': 'tile_size: 0'}, 'tile_size', 'must be positive'),
         ({'tile_size: 4': 'tile_size: 2.5'}, 'tile_size', 'whole number'),
+        (
+          {'tile_size: 4': 'height_step_m: 0\ntile_size: 4'},
+          'height_step_m',
+          'must be positive',
+        ),
         ({'  2: ': '  two: '}, 'teams.two', 'whole numbers'),
         ({'[[0, 3], ': '[[0], '}, 'relics[0]', '[x, y] or [x, y, island]'),
         ({'[9, 6, sky]': '[9, 6, Sky]'}, 'relics[5][2]', 'must match'),

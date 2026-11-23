@@ -1,6 +1,6 @@
 # Import file of the map saint_lo_1km (stack decision 5, authoring step 1):
-# 1 × 1 km of the Vire valley's bocage inside saint_lo, cells 600 to 699
-# across and 2,850 to 2,949 down, for playtests.
+# 1 × 1 km of the Vire valley's bocage inside saint_lo, in cells of 2 m so
+# that roads and the river keep their real shape and width, for playtests.
 #   dart run battle_map:fetch_map_sources <this file> <downloads>
 #   dart run battle_map:import_map <plan> <this file> <downloads> <source>
 #   dart run battle_map:build_map <plan> <source> <built>
@@ -9,9 +9,16 @@ name: saint_lo_1km
 elevation: ign_rge_alti
 # North-west corner, in Lambert-93 metres (EPSG:2154).
 origin: [403000, 6888500]
-width: 100
-depth: 100
-cell_size_m: 10
+width: 500
+depth: 500
+cell_size_m: 2
+# Heights in decimetres: a whole metre between two cells 2 m apart would be
+# a 27° slope, steeper than wheeled units climb.
+height_step_m: 0.1
+# Each height the mean of the 3 × 3 cells around it: the IGN WMS repeats its
+# heights two by two at 2 m, and the steps between the pairs doubled the
+# slopes too steep to cross (from 1.7 % to 4.0 % over 35°).
+height_mean_cells: 3
 tile_size: 256
 terrain_index: [grass, forest_floor, sand, mud, rock, road, town_street, mountain, river, lake]
 ground: grass
@@ -30,33 +37,40 @@ areas:
   - {tags: {natural: water}, terrain: lake}
   - {tags: {landuse: [reservoir, basin]}, terrain: lake}
 
+# Widths of French roads, verges included, unless a way has a width tag.
 lines:
   - {tags: {waterway: [river, canal]}, terrain: river, width_m: 20}
-  - {tags: {natural: cliff}, terrain: mountain, width_m: 10}
+  - {tags: {natural: cliff}, terrain: mountain, width_m: 4}
   - {tags: {highway: [motorway, motorway_link, trunk, trunk_link]}, terrain: road, width_m: 20, bridge: reinforced_bridge}
-  - {tags: {highway: [primary, primary_link, secondary, secondary_link]}, terrain: road, width_m: 10, bridge: reinforced_bridge}
-  - {tags: {highway: [tertiary, tertiary_link, unclassified, residential, living_street, pedestrian, road, track]}, terrain: road, width_m: 10, bridge: bridge}
+  - {tags: {highway: [primary, primary_link, secondary, secondary_link]}, terrain: road, width_m: 8, bridge: reinforced_bridge}
+  - {tags: {highway: [tertiary, tertiary_link]}, terrain: road, width_m: 6, bridge: bridge}
+  - {tags: {highway: [unclassified, residential, living_street, road]}, terrain: road, width_m: 5, bridge: bridge}
+  - {tags: {highway: pedestrian}, terrain: road, width_m: 4, bridge: bridge}
+  - {tags: {highway: track}, terrain: road, width_m: 3, bridge: bridge}
 
 # Placed in order, never on water, on a cell another object holds or on a
-# starting point.
+# starting point. Trees and walls stand one per block of 5 × 5 cells
+# (10 × 10 m), as on maps of 10 m cells: a tree every 2 m would be a wall
+# of wood.
 objects:
   - {tags: {building: '*'}, type: building, shape: area, not_on: [road]}
-  - {tags: {barrier: [wall, city_wall]}, type: wall, shape: line, each_cell: true, not_on: [road]}
+  - {tags: {barrier: [wall, city_wall]}, type: wall, shape: line, each_cell: true, block_cells: 5, not_on: [road]}
   - {tags: {natural: tree}, type: tree, shape: point, not_on: [road]}
-  - {tags: {natural: tree_row}, type: tree, shape: line, each_cell: true, not_on: [road]}
-  - {tags: {barrier: hedge}, type: tree, shape: line, each_cell: true, not_on: [road]}
-  - {tags: {landuse: forest}, type: tree, shape: area, each_cell: true, not_on: [road]}
-  - {tags: {natural: wood}, type: tree, shape: area, each_cell: true, not_on: [road]}
+  - {tags: {natural: tree_row}, type: tree, shape: line, each_cell: true, block_cells: 5, not_on: [road]}
+  - {tags: {barrier: hedge}, type: tree, shape: line, each_cell: true, block_cells: 5, not_on: [road]}
+  - {tags: {landuse: forest}, type: tree, shape: area, each_cell: true, block_cells: 5, not_on: [road]}
+  - {tags: {natural: wood}, type: tree, shape: area, each_cell: true, block_cells: 5, not_on: [road]}
 
 # Towns are built up last: every cell of town street that no object or
 # starting point holds becomes a building, and the buildings on town streets
-# are regrouped with them, in blocks of at most 4 × 4 cells (40 × 40 m), so a
-# town is blocks of buildings between its roads, and few objects.
+# are regrouped with them, in blocks of at most 20 × 20 cells (40 × 40 m), so
+# a town is blocks of buildings between its roads, and few objects.
 blocks:
-  - {terrain: town_street, type: building, block_cells: 4}
+  - {terrain: town_street, type: building, block_cells: 20}
 
-# Starting points, placed by hand (authoring step 3) on open grass or road.
-# HQs at the two ends; five relics, relics_to_hold of battle.yaml (RELIC-17).
+# Starting points, placed by hand (authoring step 3) on open grass or road,
+# where they were on the map of 10 m cells. HQs at the two ends; five
+# relics, relics_to_hold of battle.yaml (RELIC-17).
 teams:
-  2: [[50, 5], [50, 94]]
-relics: [[20, 30], [80, 30], [50, 50], [20, 70], [80, 70]]
+  2: [[252, 27], [252, 472]]
+relics: [[102, 152], [402, 152], [252, 252], [102, 352], [402, 352]]
