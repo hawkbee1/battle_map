@@ -1,0 +1,79 @@
+# Import file of the map vieux (stack decision 5, authoring step 1):
+# 3 × 2 km of the open plain south-west of Caen around Hill 112, above Vieux
+# and Esquay-Notre-Dame, centred on 49.123128, -0.460086,
+# in cells of 2 m so that roads and rivers keep their real shape and width.
+#   dart run battle_map:fetch_map_sources <this file> <downloads>
+#   dart run battle_map:import_map <plan> <this file> <downloads> <source>
+#   dart run battle_map:build_map <plan> <source> <built>
+version: 1
+name: vieux
+elevation: ign_rge_alti
+# North-west corner, in Lambert-93 metres (EPSG:2154).
+origin: [446000, 6898014]
+width: 1500
+depth: 1000
+cell_size_m: 2
+# Heights in decimetres: a whole metre between two cells 2 m apart would be
+# a 27° slope, steeper than wheeled units climb.
+height_step_m: 0.1
+# Each height the mean of the 3 × 3 cells around it: the IGN WMS repeats its
+# heights two by two at 2 m.
+height_mean_cells: 3
+tile_size: 256
+terrain_index: [grass, forest_floor, sand, mud, rock, road, town_street, mountain, river, lake]
+ground: grass
+
+# Painted in order, a later rule over an earlier one; land never covers water.
+# An element takes the first rule it passes. Each key of tags must match.
+areas:
+  - {tags: {landuse: forest}, terrain: forest_floor}
+  - {tags: {natural: wood}, terrain: forest_floor}
+  - {tags: {landuse: [residential, commercial, retail, industrial, garages, construction, railway]}, terrain: town_street}
+  - {tags: {natural: [sand, beach]}, terrain: sand}
+  - {tags: {natural: wetland}, terrain: mud}
+  - {tags: {landuse: quarry}, terrain: rock}
+  - {tags: {natural: [bare_rock, scree]}, terrain: rock}
+  - {tags: {natural: water, water: [river, canal, oxbow]}, terrain: river}
+  - {tags: {natural: water}, terrain: lake}
+  - {tags: {landuse: [reservoir, basin]}, terrain: lake}
+
+# Widths of French roads, verges included, unless a way has a width tag.
+lines:
+  - {tags: {waterway: [river, canal]}, terrain: river, width_m: 20}
+  - {tags: {natural: cliff}, terrain: mountain, width_m: 4}
+  - {tags: {highway: [motorway, motorway_link, trunk, trunk_link]}, terrain: road, width_m: 20, bridge: reinforced_bridge}
+  - {tags: {highway: [primary, primary_link, secondary, secondary_link]}, terrain: road, width_m: 8, bridge: reinforced_bridge}
+  - {tags: {highway: [tertiary, tertiary_link]}, terrain: road, width_m: 6, bridge: bridge}
+  - {tags: {highway: [unclassified, residential, living_street, road]}, terrain: road, width_m: 5, bridge: bridge}
+  - {tags: {highway: pedestrian}, terrain: road, width_m: 4, bridge: bridge}
+  - {tags: {highway: track}, terrain: road, width_m: 3, bridge: bridge}
+
+# Placed in order, never on water, on a cell another object holds or on a
+# starting point. Trees and walls stand one per block of 5 × 5 cells
+# (10 × 10 m), as on maps of 10 m cells: a tree every 2 m would be a wall
+# of wood.
+objects:
+  - {tags: {building: '*'}, type: building, shape: area, not_on: [road]}
+  - {tags: {barrier: [wall, city_wall]}, type: wall, shape: line, each_cell: true, block_cells: 5, not_on: [road]}
+  - {tags: {natural: tree}, type: tree, shape: point, not_on: [road]}
+  - {tags: {natural: tree_row}, type: tree, shape: line, each_cell: true, block_cells: 5, not_on: [road]}
+  - {tags: {barrier: hedge}, type: tree, shape: line, each_cell: true, block_cells: 5, not_on: [road]}
+  - {tags: {landuse: forest}, type: tree, shape: area, each_cell: true, block_cells: 5, not_on: [road]}
+  - {tags: {natural: wood}, type: tree, shape: area, each_cell: true, block_cells: 5, not_on: [road]}
+
+# Towns are built up last: every cell of town street that no object or
+# starting point holds becomes a building, and the buildings on town streets
+# are regrouped with them, in blocks of at most 20 × 20 cells (40 × 40 m), so
+# a town is blocks of buildings between its roads, and few objects.
+blocks:
+  - {terrain: town_street, type: building, block_cells: 20}
+
+# Starting points (authoring step 3), placed by a script, to check by hand:
+# each on grass or road (a relic or the HQ is not pushed through forest),
+# with free, gently sloped ground around it, where a pushed relic reaches the
+# other points. HQs on the west and east sides; five relics, relics_to_hold
+# of battle.yaml (RELIC-17): one in the middle at the same push cost from
+# both HQs, and two pairs whose push costs from the HQs mirror each other.
+teams:
+  2: [[80, 500], [1420, 500]]
+relics: [[559, 118], [469, 901], [841, 508], [1216, 190], [1045, 901]]

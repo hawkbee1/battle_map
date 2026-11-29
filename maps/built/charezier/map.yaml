@@ -1,0 +1,14 @@
+version: 1
+name: charezier
+cell_size_m: 2.0
+height_step_m: 0.1
+tile_size: 256
+width: 1500
+depth: 1000
+terrain_index: [grass, forest_floor, sand, mud, rock, road, town_street, mountain, river, lake]
+teams:
+  2: [[328, 648], [1420, 500]]
+relics: [[496, 406], [694, 946], [790, 604], [982, 208], [1243, 883]]
+attribution:
+  - "Terrain, water, roads, buildings and trees: © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright), data of 2026-11-29T19:08:20Z."
+  - "Heights: IGN, RGE ALTI®, Licence Ouverte 2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence), fetched 2026-11-29."

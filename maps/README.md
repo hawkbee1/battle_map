@@ -29,7 +29,8 @@ European Union and ESA; all rights reserved").
 ## Making a map
 
 Downloaded data is untrusted input: fetch it into an empty folder outside the
-repository.
+repository. The public Overpass endpoint sometimes refuses the fetcher (406, with a link
+to running your own instance): fetch again a few minutes later.
 
 ```sh
 dart run battle_map:fetch_map_sources maps/source/<map>/import.yaml <downloads>
@@ -88,7 +89,40 @@ What 2 m cells need, in its import file:
   for forest concealment.
 
 Heights fetched on 2026-11-20. OpenStreetMap data of 2026-11-08: the public Overpass
-endpoint now refuses automated clients, so the import reused the extract fetched on
+endpoint refused the fetcher that day, so the import reused the extract fetched on
 2026-11-08 for the same area. HQs north and south for two teams; five relics, the
 `relics_to_hold` of `battle.yaml`, where they were on the map of 10 m cells. Built from its
 import file with no correction by hand.
+
+## The 3 × 2 km maps
+
+Five maps of 3 × 2 km in cells of **2 m** (1,500 × 1,000 cells, 24 tiles), with the
+import rules of `saint_lo_1km`, each centred on a point the designer chose. OpenStreetMap
+data and heights of 2026-11-29. Built from their import files with no correction by hand.
+
+| Map | Centre | Lambert-93 north-west corner | The ground |
+|---|---|---|---|
+| `arlay` | 46.759876, 5.542403 | 892,514 E, 6,632,986 N | the Seille valley around Arlay, the A39 on its east side: 62 % fields, 18 % town, 15 % woods |
+| `charezier` | 46.627685, 5.725707 | 907,002 E, 6,618,780 N | the Ain at the Blye-Charézier dam and the village of Charézier: 72 % fields, 20 % woods, a quarry |
+| `la_trinite` | 43.753423, 7.307888 | 1,045,342 E, 6,305,396 N | the Paillon valley at La Trinité and Drap: 47 % town, 24 % woods, steep hills |
+| `vescles` | 46.319158, 5.588191 | 897,610 E, 6,584,180 N | the wooded heights above the Lac de Coiselet: 85 % woods |
+| `vieux` | 49.123128, -0.460086 | 446,000 E, 6,898,014 N | open fields around Hill 112, above Vieux: 92 % fields |
+
+Starting points: two teams, placed by a script, not yet checked by hand. Each point is on
+grass or road with free, gently sloped ground around it (26 m for an HQ, 6 m for a
+relic), since a relic or the HQ is not pushed through forest or town streets, and a pushed
+relic reaches it from every other point. HQs are on the west and east sides; the five
+relics are one in the middle at the same push cost from both HQs and two pairs whose push
+costs from the HQs mirror each other. On `arlay`, `charezier` and `vieux`, by the cheapest
+push path, each HQ's cost to the middle relic and to its two nearer ones matches the other
+HQ's within 2 %; its costs to the two farther ones differ by up to a third.
+What the ground left:
+- `arlay`: the Seille cuts off the north-west (12 % of the map) from pushed relics.
+- `charezier`: the Ain has no bridge on the map, so its west bank is out of reach of
+  pushed relics; the west HQ is on the east bank, 580 m from the map's west side.
+- `la_trinite`: town and steep woods leave a quarter of the map to pushed relics, mostly
+  roads; the HQs are 1.7 km apart, and the middle relic costs 13,375 and 14,255 AP.
+- `vescles`: the forest's tracks do not join up for a pushed relic, which only crosses the
+  strip along the west edge and the village in the north-west corner (4 % of the map). The
+  HQs are at its two ends, north and south, and the middle relic is far from balanced
+  (5,424 and 14,692 AP): no place on the steep road between them fits.
