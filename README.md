@@ -31,8 +31,10 @@ real-time team battle game (stack decision 5 of the plan).
   elements into terrain, bridges and objects, then build up a terrain (the towns) in
   blocks of buildings. `bin/fetch_map_sources.dart` fetches the
   IGN RGE ALTI heights and the OpenStreetMap elements, `bin/import_map.dart` makes the
-  source map to correct by hand, `bin/preview_map.dart` draws it, and
-  `bin/source_map.dart` turns a built map back into a source map. The maps, their
+  source map to correct by hand, `bin/place_starts.dart` places its starting points
+  where pushed relics play fair (`bin/check_starts.dart` checks them again),
+  `bin/preview_map.dart` draws it, and `bin/source_map.dart` turns a built map back
+  into a source map. The maps, their
   licences (ODbL, Licence Ouverte) and how they were made are in
   [`maps/`](maps/README.md); the first is `saint_lo`, the Vire valley through Saint-Lô.
 - **Pure Dart, no I/O in `lib/`**: the caller passes bytes and text. Only the tools in

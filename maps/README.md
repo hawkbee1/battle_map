@@ -35,13 +35,18 @@ to running your own instance): fetch again a few minutes later.
 ```sh
 dart run battle_map:fetch_map_sources maps/source/<map>/import.yaml <downloads>
 dart run battle_map:import_map <plan> maps/source/<map>/import.yaml <downloads> <source>
+# Two teams: place the HQs near the import file's teams.2 points, and the relics, then
+# copy the teams and relics it prints into the import file and <source>/map.yaml:
+dart run battle_map:place_starts <plan> maps/source/<map>/import.yaml <source>
 # Correct <source> by hand (terrain.png in an image editor, objects.yaml), checking it with:
 dart run battle_map:preview_map <source> preview.png
 dart run battle_map:build_map <plan> <source> maps/built/<map>
 ```
 
 `import_map` reports what each rule did and each river crossing it left without a
-bridge. To correct a built map again, `dart run battle_map:source_map maps/built/<map>
+bridge. After a correction by hand to the starting points, `dart run
+battle_map:check_starts <plan> <source>` prints each relic's cheapest push cost from
+each HQ. To correct a built map again, `dart run battle_map:source_map maps/built/<map>
 <source>` writes its source map back. Re-importing gives newer OpenStreetMap data and
 drops the corrections below: apply them again.
 
@@ -108,7 +113,8 @@ data and heights of 2026-11-29. Built from their import files with no correction
 | `vescles` | 46.319158, 5.588191 | 897,610 E, 6,584,180 N | the wooded heights above the Lac de Coiselet: 85 % woods |
 | `vieux` | 49.123128, -0.460086 | 446,000 E, 6,898,014 N | open fields around Hill 112, above Vieux: 92 % fields |
 
-Starting points: two teams, placed by a script, not yet checked by hand. Each point is on
+Starting points: two teams, placed by `place_starts`, not yet checked by hand; run on the
+import files as they are, it gives the same points again. Each point is on
 grass or road with free, gently sloped ground around it (26 m for an HQ, 6 m for a
 relic), since a relic or the HQ is not pushed through forest or town streets, and a pushed
 relic reaches it from every other point. HQs are on the west and east sides; the five
