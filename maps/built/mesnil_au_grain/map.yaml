@@ -1,0 +1,14 @@
+version: 1
+name: mesnil_au_grain
+cell_size_m: 2.0
+height_step_m: 0.1
+tile_size: 256
+width: 250
+depth: 250
+terrain_index: [grass, forest_floor, sand, mud, rock, road, town_street, mountain, river, lake]
+teams:
+  2: [[52, 178], [240, 112]]
+relics: [[118, 118], [127, 172], [124, 223], [127, 64], [190, 190]]
+attribution:
+  - "Terrain, water, roads, buildings and trees: © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright), data of 2026-12-08T18:05:47Z."
+  - "Heights: IGN, RGE ALTI®, Licence Ouverte 2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence), fetched 2026-12-08."

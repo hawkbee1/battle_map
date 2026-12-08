@@ -132,3 +132,16 @@ What the ground left:
   strip along the west edge and the village in the north-west corner (4 % of the map). The
   HQs are at its two ends, north and south, and the middle relic is far from balanced
   (5,424 and 14,692 AP): no place on the steep road between them fits.
+
+## mesnil_au_grain
+
+500 × 500 m in cells of **2 m** (250 × 250 cells, one tile), with the import rules of
+`saint_lo_1km`, centred on 49.034777, -0.632873: the fields around La Lande, Le
+Mesnil-au-Grain (Vire), north of Aunay-sur-Odon; Lambert-93 north-west corner
+434,198 E, 6,888,014 N. OpenStreetMap data and heights of 2026-12-08, built from its import
+file with no correction by hand: 91 % fields, a stream down the west side (drawn 20 m wide
+by the river rule), a wood in the north-west, a farm. Starting points: two teams, placed by
+`place_starts`, not yet checked by hand. The west HQ is in the valley by the stream, the
+east HQ on the plateau, so relics cost more to push from the west: 4,376 AP between the
+HQs, 2,576 and 2,547 AP to the middle relic, but the other four favour the east (2,114 /
+1,110 to 4,125 / 1,847).
