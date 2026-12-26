@@ -26,6 +26,17 @@ real-time team battle game (stack decision 5 of the plan).
   gives the host the navigation model of
   [battle_pathfinding](https://github.com/hawkbee1/battle_pathfinding) and the objects
   with their hit points and armour type; the client will make its meshes.
+- **Where HQs start** (HQ-01, decision 271): `startAreas` gives each team's starting
+  area from the map's size, its starting points and the `hq_start` settings of
+  [battle_rules](https://github.com/hawkbee1/battle_rules). Up to 4 teams, each team
+  takes a side, the sides given so that the starting points are nearest to them in total,
+  and its area is a band along that side, its whole length and a tenth of the map deep
+  (`StartBand`); above 4 teams, a circle around its starting point (`StartCircle`). An
+  area draws a cell with a `SeededRandom`. `StartGround` is the one test of a place, on
+  the navigation model the host loads, shared by the host and `place_starts`: `hqFits`
+  asks for an open square of 26 m with no object, gently sloped, from which a pushed
+  relic reaches every relic. The host draws in the area until a place fits, and takes
+  the map's starting point after the tries.
 - **Maps from real data** (`package:battle_map/map_import.dart`): an import file
   (`import.yaml`) picks an area in Lambert-93 and rules that turn OpenStreetMap
   elements into terrain, bridges and objects, then build up a terrain (the towns) in
