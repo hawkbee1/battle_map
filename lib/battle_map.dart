@@ -8,3 +8,4 @@ export 'src/map_check.dart';
 export 'src/map_data.dart';
 export 'src/map_format.dart';
 export 'src/map_loader.dart';
+export 'src/start_areas.dart';
