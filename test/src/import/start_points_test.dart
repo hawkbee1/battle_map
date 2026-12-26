@@ -62,8 +62,8 @@ void main() {
       final starts = placer(_map());
       final placement = starts.place(_west, _east);
       final [west, east] = placement.hqs;
-      final a = starts.pushCostsFrom(west);
-      final b = starts.pushCostsFrom(east);
+      final a = starts.ground.pushCostsFrom(west);
+      final b = starts.ground.pushCostsFrom(east);
       double from(Float64List field, CellRef c) => field[c.y * 300 + c.x];
       final total = from(a, east);
       final relics = placement.relics;

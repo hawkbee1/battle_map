@@ -1,14 +1,10 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:battle_map/src/map_data.dart';
 import 'package:battle_map/src/map_loader.dart';
+import 'package:battle_map/src/start_place.dart';
 import 'package:battle_pathfinding/battle_pathfinding.dart';
 import 'package:battle_rules/battle_rules.dart';
-
-/// The construction that makes a cell a road for the host
-/// (`terrain.yaml` `road_segment`).
-const _roadConstruction = 'road_segment';
 
 /// {@template no_start_place}
 /// The map has no place for a starting point: [point] names it, for
@@ -23,69 +19,6 @@ final class NoStartPlaceException implements Exception {
 
   @override
   String toString() => '$point: no place fits';
-}
-
-/// {@template start_rules}
-/// What the start-point placer asks of a place, in metres, so that the
-/// same rules suit maps of any cell size. The defaults placed the 3 × 2 km
-/// maps in cells of 2 m.
-/// {@endtemplate}
-final class StartRules {
-  /// {@macro start_rules}
-  const new({
-    this.openTerrains = const {'grass', 'road'},
-    this.hqSquareM = 26,
-    this.relicSquareM = 6,
-    this.gentleSlopes = const [0.08, 0.15],
-    this.steepSlope = 0.3,
-    this.apartM = 100,
-    this.edgeM = 50,
-    this.pointEdgeM = 40,
-    this.pairReachM = 400,
-    this.maxPairReachM = 4000,
-    this.middleWithinM = 600,
-    this.steepCostM = 100,
-  });
-
-  /// The terrains a place is on: a relic or the HQ is not pushed through
-  /// forest or town streets.
-  final Set<String> openTerrains;
-
-  /// The open square with no object that an HQ, 20 m wide, needs.
-  final double hqSquareM;
-
-  /// The open square with no object that a relic needs: a road's width.
-  final double relicSquareM;
-
-  /// The rises over a place's square, as a share of its width, tried in
-  /// turn: the first that gives any place is kept.
-  final List<double> gentleSlopes;
-
-  /// The rise the middle relic may also take, at [steepCostM].
-  final double steepSlope;
-
-  /// Two points are at least this far apart, along x or along y.
-  final double apartM;
-
-  /// How far relics keep from the map's edges.
-  final double edgeM;
-
-  /// How far the points relics are placed near keep from the map's edges.
-  final double pointEdgeM;
-
-  /// How far from its point a pair's relic is first looked for; doubled
-  /// until a pair is found.
-  final double pairReachM;
-
-  /// Past this reach, a pair of relics has no places.
-  final double maxPairReachM;
-
-  /// The middle relic stays within this distance of the middle when any
-  /// place there fits.
-  final double middleWithinM;
-
-  /// What a middle relic on a steep place costs, as metres off its point.
-  final double steepCostM;
 }
 
 /// {@template start_placement}
@@ -120,7 +53,7 @@ final class StartPlacement {
 /// fair (stack decision 5, authoring), by the push costs of
 /// `battle_pathfinding`:
 ///
-/// - each point on open, gently sloped ground with free room around it;
+/// - each point on a place [StartGround] fits;
 /// - the first HQ in the largest part of the ground a pushed relic crosses,
 ///   the second where a relic pushed from the first reaches;
 /// - relic 2 at the same push cost from both HQs; relics 0 and 3, and 1
@@ -138,29 +71,22 @@ final class StartPlacer {
     required PushRules push,
     StartRules rules = const StartRules(),
   }) {
-    final mover = Mover.relic(push);
-    final search = GroundSearch(
+    final ground = StartGround(
       map: HostMapLoader(terrain).make(map).navigation,
-      cost: MovementCost(terrain).call,
-      mover: PathMover(apPerM: mover.apPerM, modes: mover.modes),
-      rules: const PathRules(roadConstruction: _roadConstruction),
+      terrain: terrain,
+      push: push,
+      rules: rules,
     );
-    return StartPlacer._(map, rules, search);
+    return StartPlacer._(map, ground);
   }
 
-  new _(this.map, this.rules, this._search);
+  new _(this.map, this.ground);
 
   /// The map to place on.
   final MapData map;
 
-  /// What a place must be.
-  final StartRules rules;
-
-  final GroundSearch _search;
-
-  /// The cheapest push cost in AP of a relic from [from] to each cell of
-  /// the map, row by row; infinity where it cannot get.
-  Float64List pushCostsFrom(CellRef from) => _search.costsFrom(from);
+  /// The ground, and what a place on it must be.
+  final StartGround ground;
 
   /// Places the HQs nearest [first] and [second], and the relics between
   /// them. Throws a [NoStartPlaceException] when the map has no place for one.
@@ -173,32 +99,19 @@ final class StartPlacer {
 final class _Placing {
   new(this.placer)
     : map = placer.map,
-      rules = placer.rules,
+      ground = placer.ground,
+      rules = placer.ground.rules,
       width = placer.map.width,
       depth = placer.map.depth,
-      cellM = placer.map.spec.cellSizeM {
-    final cells = width * depth;
-    held = Uint8List(cells);
-    for (final feature in map.features.features) {
-      for (final cell in feature.cells) {
-        if (cell.surface == groundSurface) held[cell.y * width + cell.x] = 1;
-      }
-    }
-    final names = map.spec.terrainIndex;
-    open = Uint8List(cells);
-    for (var i = 0; i < cells; i++) {
-      if (rules.openTerrains.contains(names[map.terrain[i]])) open[i] = 1;
-    }
-  }
+      cellM = placer.map.spec.cellSizeM;
 
   final StartPlacer placer;
   final MapData map;
+  final StartGround ground;
   final StartRules rules;
   final int width;
   final int depth;
   final double cellM;
-  late final Uint8List held;
-  late final Uint8List open;
   final chosen = <CellRef>[];
   final report = <String>[];
 
@@ -208,15 +121,11 @@ final class _Placing {
 
   int _cells(double metres) => math.max(1, (metres / cellM).round());
 
-  /// The cells around a place's centre that its square of [metres] covers.
-  int _radius(double metres) => math.max(0, (metres / 2 / cellM - 0.5).ceil());
-
   StartPlacement place(CellRef wantA, CellRef wantB) {
-    final search = placer._search;
-    final hqRadius = _radius(rules.hqSquareM);
+    final hqRadius = ground.radiusOf(rules.hqSquareM);
     final hqStep = _cells(4);
 
-    final parts = search.parts;
+    final parts = ground.parts;
     final sizes = <int, int>{};
     for (final part in parts) {
       sizes[part] = (sizes[part] ?? 0) + 1;
@@ -233,7 +142,7 @@ final class _Placing {
       (c) => _dist(c, wantA),
     );
     _say('teams.2[0]', wantA, hqA);
-    var fieldA = search.costsFrom(hqA);
+    var fieldA = ground.pushCostsFrom(hqA);
     report.add(
       '  ${_percent(fieldA.where((c) => c != double.infinity).length)} '
       'of the cells reached from it',
@@ -254,10 +163,10 @@ final class _Placing {
       final b = hqB;
       hqA = _best('teams.2[0]', hqPlaces, (c) => -_dist(c, b));
       _say('teams.2[0]', wantA, hqA, ', moved to the far end');
-      fieldA = search.costsFrom(hqA);
+      fieldA = ground.pushCostsFrom(hqA);
     }
     _say('teams.2[1]', wantB, hqB);
-    final fieldB = search.costsFrom(hqB);
+    final fieldB = ground.pushCostsFrom(hqB);
     double a(CellRef c) => fieldA[c.y * width + c.x];
     double b(CellRef c) => fieldB[c.y * width + c.x];
     final total = a(hqB);
@@ -284,7 +193,7 @@ final class _Placing {
     bool inner(CellRef c) =>
         c.x >= edge && c.y >= edge && c.x < width - edge && c.y < depth - edge;
     bool reached(int i) => fieldA[i] != double.infinity;
-    final relicRadius = _radius(rules.relicSquareM);
+    final relicRadius = ground.radiusOf(rules.relicSquareM);
     final relicStep = _cells(rules.relicSquareM);
     final candidates = _places(relicRadius, relicStep, reached).where(inner);
     // Pairs are looked for on a coarser grid: every third candidate.
@@ -383,23 +292,6 @@ final class _Placing {
 
   bool _apart(CellRef c) => !chosen.any((other) => _near(c, other));
 
-  /// Whether the square of [radius] cells around ([x], [y]) is open ground
-  /// with no object, rising at most [slope] of its width.
-  bool _fits(int x, int y, int radius, double slope) {
-    var low = double.infinity;
-    var high = -double.infinity;
-    for (var dy = -radius; dy <= radius; dy++) {
-      for (var dx = -radius; dx <= radius; dx++) {
-        final i = (y + dy) * width + x + dx;
-        if (held[i] == 1 || open[i] == 0) return false;
-        final height = map.heightM(i);
-        low = math.min(low, height);
-        high = math.max(high, height);
-      }
-    }
-    return high - low <= slope * (2 * radius + 1) * cellM;
-  }
-
   /// The places that fit, every [step] cells, at the first of [slopes]
   /// that gives any among the cells [keep] keeps.
   List<CellRef> _places(
@@ -412,7 +304,7 @@ final class _Placing {
       final found = [
         for (var y = radius; y < depth - radius; y += step)
           for (var x = radius; x < width - radius; x += step)
-            if (keep(y * width + x) && _fits(x, y, radius, slope))
+            if (keep(y * width + x) && ground.fits(x, y, radius, slope))
               CellRef(x, y),
       ];
       if (found.isNotEmpty) return found;

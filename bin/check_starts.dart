@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:battle_map/battle_map.dart';
-import 'package:battle_map/map_import.dart';
 import 'package:battle_pathfinding/battle_pathfinding.dart';
 
 import 'place_starts.dart';
@@ -38,12 +37,12 @@ int _check(String plan, String source) {
     stderr.writeln('$source/$mapFile has no starting points for 2 teams');
     return 65;
   }
-  final placer = StartPlacer(
-    map: map,
+  final ground = StartGround(
+    map: HostMapLoader(data.terrain).make(map).navigation,
     terrain: data.terrain,
     push: data.combat.push,
   );
-  final fields = [for (final hq in hqs) placer.pushCostsFrom(hq)];
+  final fields = [for (final hq in hqs) ground.pushCostsFrom(hq)];
   String costs(CellRef to) => [
     for (final field in fields)
       switch (field[to.y * map.width + to.x]) {
