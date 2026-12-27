@@ -1,0 +1,14 @@
+version: 1
+name: voiteur
+cell_size_m: 2.0
+height_step_m: 0.1
+tile_size: 256
+width: 500
+depth: 500
+terrain_index: [grass, forest_floor, sand, mud, rock, road, town_street, mountain, river, lake]
+teams:
+  2: [[22, 230], [380, 224]]
+relics: [[118, 136], [118, 298], [169, 127], [235, 73], [298, 289]]
+attribution:
+  - "Terrain, water, roads, buildings and trees: © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright), data of 2026-12-27T08:57:41Z."
+  - "Heights: IGN, RGE ALTI®, Licence Ouverte 2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence), fetched 2026-12-27."

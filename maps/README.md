@@ -145,3 +145,46 @@ by the river rule), a wood in the north-west, a farm. Starting points: two teams
 east HQ on the plateau, so relics cost more to push from the west: 4,376 AP between the
 HQs, 2,576 and 2,547 AP to the middle relic, but the other four favour the east (2,114 /
 1,110 to 4,125 / 1,847).
+
+## voiteur
+
+10 × 10 km of the Seille valley around Voiteur (Jura), **shrunk ten times** to 1 × 1 km
+(decision 272): 500 × 500 cells of 2 m, four tiles, each cell 20 m of real ground. Centred on
+the OpenStreetMap place node of Voiteur, 46.7550716, 5.6115027; Lambert-93 north-west
+corner 894,302 E, 6,636,624 N. OpenStreetMap data and heights of 2026-12-27. Built from its
+import file with no correction by hand.
+
+What the shrink does, in its import file (`shrink: 10`, `height_shrink: 3`):
+- positions, areas and buildings shrink ten times; a house is under one cell, so towns are
+  the blocks of buildings of the `blocks` rule;
+- roads and rivers keep their real width around their shrunk centre line, so they cover ten
+  times their real share: roads are 19 % of the map. Rivers are drawn at their real width,
+  10 m for the Seille and its tributaries and 4 m for the mill races (`canal`), not the
+  20 m of the other maps. None of them has a `width` tag;
+- heights are a third of the real ones: 74 to 199 m, from 223 to 598 m of real ground.
+  Shrinking makes every slope 10/3 times steeper, so a real slope of 8° is 25° here.
+  Between neighbouring cells, 17 % of the edges are steeper than 25° (wheeled units), 9 %
+  steeper than 35° (tracked units, pushed relics) and 5 % steeper than 45° (foot), with
+  each height the mean of 3 × 3 cells. With no mean, 18 % are steeper than 25°; with 5 × 5,
+  16 %. The steepest edge is 82°;
+- a bridge goes on along the road's ways, one after another, until the road leaves the
+  river's band: 13 bridges, 8 crossings left without one, on minor roads and tracks that
+  run inside the band. Where a road follows the Seille inside its band, the bridge follows
+  the road, up to 31 cells long.
+
+The ground: 44 % fields, 31 % woods, 19 % roads, 3 % river, 2 % town, 1 % cliffs.
+Pushed relics reach 52 % of the map in one piece: the Seille valley, Voiteur and the
+vineyard slopes west of the escarpment. The wooded escarpment and plateau in the
+south-east third and every wood are out of their reach, so the east HQ stands at the foot
+of the escarpment, 197 m in from the east side.
+
+Starting points: two teams, placed by `place_starts`, not yet checked by hand. Push costs
+from the west and east HQs (`check_starts`), 8,519 AP between the HQs:
+
+| Relic | Cell | West HQ | East HQ |
+|---|---|---|---|
+| 0 | (118, 136) | 2,520 | 3,908 |
+| 1 | (118, 298) | 2,284 | 7,517 |
+| 2, the middle | (169, 127) | 3,387 | 3,553 |
+| 3 | (235, 73) | 4,702 | 2,897 |
+| 4 | (298, 289) | 6,462 | 2,311 |
