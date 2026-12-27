@@ -462,6 +462,53 @@ void main() {
       );
     });
 
+    test('a line rule with keep_free leaves its cells to no object and no '
+        'block: a way through a wood and a town', () {
+      final spec = ImportSpec.parse(
+        testImportYaml.replaceFirst(
+          'terrain: road, width_m: 10}',
+          'terrain: grass, width_m: 10, keep_free: true}',
+        ),
+      );
+      final result = importMap(
+        spec: spec,
+        elevationBil: bil(metres: 10),
+        osm: OsmExtract(
+          elements: [
+            // A wood on columns 0 to 3, a town on columns 5 to 9, rows 1
+            // to 3; the way along row 2 through both.
+            area({'landuse': 'forest'}, 0, 1, 4, 3),
+            area({'landuse': 'residential'}, 5, 1, 5, 3),
+            way({'highway': 'track'}, [(0, 2.5), (10, 2.5)]),
+            // A building on the way: left out.
+            area({'building': 'yes'}, 6, 2, 1, 1),
+          ],
+          timestamp: '2026-12-27T00:00:00Z',
+        ),
+        water: const {'river', 'lake'},
+        elevationFetched: '2026-12-27',
+      );
+      final map = result.map;
+
+      expect([
+        for (var x = 0; x < 10; x++) terrainAt(map, x, 2),
+      ], List.filled(10, 'grass'));
+      expect(cellsOf(ofType(map, 'tree')), {
+        for (final y in [1, 3])
+          for (var x = 0; x < 4; x++) (x, y),
+      });
+      expect(cellsOf(ofType(map, 'building')), {
+        for (final y in [1, 3])
+          for (var x = 5; x < 10; x++) (x, y),
+      });
+      expect(
+        result.report,
+        contains(
+          'lines[2] highway=track → grass, kept free: 1 lines, 10 cells',
+        ),
+      );
+    });
+
     test('a block splits where its cells do not touch inside its square', () {
       final result = importTest([
         area({'landuse': 'residential'}, 6, 2, 2, 2),

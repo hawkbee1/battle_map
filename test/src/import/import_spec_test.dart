@@ -107,6 +107,27 @@ void main() {
       expect(spec.objects[2].blockCells, 5);
     });
 
+    test('a line rule keeps its cells free with keep_free', () {
+      final spec = ImportSpec.parse(
+        replaced(
+          'terrain: road, width_m: 10}',
+          'terrain: grass, width_m: 10, keep_free: true}',
+        ),
+      );
+
+      expect(testSpec.lines.map((rule) => rule.keepFree), everyElement(false));
+      expect((spec.lines[2].terrain, spec.lines[2].keepFree), ('grass', true));
+      expect(
+        () => ImportSpec.parse(
+          replaced(
+            'road, width_m: 10}',
+            'road, width_m: 10, keep_free: yes please}',
+          ),
+        ),
+        throwsImport('lines[2].keep_free', 'must be true or false'),
+      );
+    });
+
     test('a map smaller than its ground: shrink and height_shrink', () {
       expect((testSpec.shrink, testSpec.heightShrink), (1, 1));
       expect(testSpec.realCellM, 10);

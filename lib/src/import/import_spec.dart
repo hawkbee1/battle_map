@@ -55,7 +55,9 @@ final class AreaRule {
 /// Paints the cells along the lines that pass [filter] with [terrain],
 /// [widthM] wide unless the line has a `width` tag. With a [bridge] type,
 /// the parts of those lines tagged `bridge` that cross water become
-/// bridges of that type.
+/// bridges of that type. With [keepFree], no object and no block of
+/// buildings stands on the cells it paints: a road left out of a map
+/// stays a way through woods and towns.
 /// {@endtemplate}
 final class LineRule {
   /// {@macro line_rule}
@@ -64,6 +66,7 @@ final class LineRule {
     required this.terrain,
     required this.widthM,
     this.bridge,
+    this.keepFree = false,
   });
 
   /// The lines it paints.
@@ -77,6 +80,9 @@ final class LineRule {
 
   /// The object type of their bridges over water; null for none.
   final String? bridge;
+
+  /// Whether the cells it paints stay free of objects and blocks.
+  final bool keepFree;
 }
 
 /// Where an object rule puts objects.
@@ -99,7 +105,7 @@ enum ObjectShape {
 /// of one square of [blockCells] × [blockCells] that touch side by side,
 /// so that small cells still get one tree a few metres across. Never on
 /// water, on a cell of a terrain in [notOn], on a cell another object
-/// holds, or on a starting point.
+/// holds, on a starting point, or on a cell a line rule keeps free.
 /// {@endtemplate}
 final class ObjectRule {
   /// {@macro object_rule}
@@ -135,9 +141,10 @@ final class ObjectRule {
 
 /// {@template block_rule}
 /// Builds up the cells of [terrain], after the objects: the cells no object
-/// or starting point holds become objects of [type], and those already of
-/// [type] on it are regrouped with them, by blocks: the cells of one square
-/// of [blockCells] × [blockCells] that touch side by side make one object.
+/// or starting point holds, and no line rule keeps free, become objects of
+/// [type], and those already of [type] on it are regrouped with them, by
+/// blocks: the cells of one square of [blockCells] × [blockCells] that
+/// touch side by side make one object.
 /// A town drawn as streets and yards becomes blocks of buildings, fewer and
 /// bigger than one per cell.
 /// {@endtemplate}
@@ -262,6 +269,7 @@ final class ImportSpec {
             terrain: terrain(node.child('terrain')),
             widthM: node.child('width_m').number,
             bridge: node.has('bridge') ? node.child('bridge').string : null,
+            keepFree: node.has('keep_free') && node.child('keep_free').boolean,
           ),
       ],
       objects: [

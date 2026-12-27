@@ -87,7 +87,8 @@ final class _Importer {
   final report = <String>[];
   final features = <MapFeature>[];
 
-  /// The cells an object or a starting point holds.
+  /// The cells an object or a starting point holds, or a line rule keeps
+  /// free.
   final taken = <(int, int)>{};
 
   int get width => spec.width;
@@ -267,11 +268,15 @@ final class _Importer {
             depth: depth,
           ),
         }) {
-          if (_paint(cell, paint)) cells++;
+          if (_paint(cell, paint)) {
+            cells++;
+            if (rule.keepFree) taken.add(cell);
+          }
         }
       }
+      final kept = rule.keepFree ? ', kept free' : '';
       report.add(
-        'lines[$index] ${rule.filter} → ${rule.terrain}: '
+        'lines[$index] ${rule.filter} → ${rule.terrain}$kept: '
         '$count lines, $cells cells',
       );
     }
