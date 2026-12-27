@@ -158,7 +158,11 @@ What the shrink does, in its import file (`shrink: 10`, `height_shrink: 3`):
 - positions, areas and buildings shrink ten times; a house is under one cell, so towns are
   the blocks of buildings of the `blocks` rule;
 - roads and rivers keep their real width around their shrunk centre line, so they cover ten
-  times their real share: roads are 19 % of the map. Rivers are drawn at their real width,
+  times their real share. Only the main roads (`primary`, `secondary`) are road: every road
+  down to the tracks covered 19 % of the map (the owner, 2026-12-27). The other roads are
+  ways of grass at their real width, with no bridge, which no tree, building or block of a
+  town covers (`keep_free`): units and pushed relics still go through woods and towns along
+  them, at the cost of grass. Rivers are drawn at their real width,
   10 m for the Seille and its tributaries and 4 m for the mill races (`canal`), not the
   20 m of the other maps. None of them has a `width` tag;
 - heights are a third of the real ones: 74 to 199 m, from 223 to 598 m of real ground.
@@ -168,23 +172,21 @@ What the shrink does, in its import file (`shrink: 10`, `height_shrink: 3`):
   each height the mean of 3 × 3 cells. With no mean, 18 % are steeper than 25°; with 5 × 5,
   16 %. The steepest edge is 82°;
 - a bridge goes on along the road's ways, one after another, until the road leaves the
-  river's band: 13 bridges, 8 crossings left without one, on minor roads and tracks that
-  run inside the band. Where a road follows the Seille inside its band, the bridge follows
-  the road, up to 31 cells long.
+  river's band: 4 reinforced bridges, 5 to 10 cells long, all on the main roads.
 
-The ground: 44 % fields, 31 % woods, 19 % roads, 3 % river, 2 % town, 1 % cliffs.
-Pushed relics reach 52 % of the map in one piece: the Seille valley, Voiteur and the
-vineyard slopes west of the escarpment. The wooded escarpment and plateau in the
-south-east third and every wood are out of their reach, so the east HQ stands at the foot
-of the escarpment, 197 m in from the east side.
+The ground: 44 % fields, 16 % ways of grass, 31 % woods, 3 % roads, 3 % river, 2 % town,
+1 % cliffs. Pushed relics reach 52 % of the map in one piece: the Seille valley, Voiteur and
+the vineyard slopes west of the escarpment. The wooded escarpment and plateau in the
+south-east third and the woods off the ways are out of their reach, so the east HQ stands at
+the foot of the escarpment, 197 m in from the east side.
 
 Starting points: two teams, placed by `place_starts`, not yet checked by hand. Push costs
-from the west and east HQs (`check_starts`), 8,519 AP between the HQs:
+from the west and east HQs (`check_starts`), 11,217 AP between the HQs:
 
 | Relic | Cell | West HQ | East HQ |
 |---|---|---|---|
-| 0 | (118, 136) | 2,520 | 3,908 |
-| 1 | (118, 298) | 2,284 | 7,517 |
-| 2, the middle | (169, 127) | 3,387 | 3,553 |
-| 3 | (235, 73) | 4,702 | 2,897 |
-| 4 | (298, 289) | 6,462 | 2,311 |
+| 0 | (136, 127) | 3,330 | 5,410 |
+| 1 | (118, 298) | 2,901 | 10,606 |
+| 2, the middle | (205, 124) | 5,858 | 4,959 |
+| 3 | (208, 181) | 5,609 | 3,276 |
+| 4 | (298, 289) | 8,907 | 2,906 |

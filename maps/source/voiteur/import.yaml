@@ -48,18 +48,23 @@ areas:
   - {tags: {landuse: [reservoir, basin]}, terrain: lake}
 
 # Widths of French roads, verges included, unless a way has a width tag.
+# Only the main roads are road: shrunk ten times at their real width, every
+# road down to the tracks covered 19 % of the map (the owner, 2026-12-27).
+# The other roads are ways of grass at their width, with no bridge, kept free
+# of trees and buildings so that units and pushed relics still go through
+# woods and towns (keep_free); the main roads are painted over them.
 # Rivers at their real width (decision 272): the Seille is about 10 m wide
 # at Voiteur, its tributaries less, its mill races a few metres.
 lines:
   - {tags: {waterway: river}, terrain: river, width_m: 10}
   - {tags: {waterway: canal}, terrain: river, width_m: 4}
   - {tags: {natural: cliff}, terrain: mountain, width_m: 4}
+  - {tags: {highway: [tertiary, tertiary_link]}, terrain: grass, width_m: 6, keep_free: true}
+  - {tags: {highway: [unclassified, residential, living_street, road]}, terrain: grass, width_m: 5, keep_free: true}
+  - {tags: {highway: pedestrian}, terrain: grass, width_m: 4, keep_free: true}
+  - {tags: {highway: track}, terrain: grass, width_m: 3, keep_free: true}
   - {tags: {highway: [motorway, motorway_link, trunk, trunk_link]}, terrain: road, width_m: 20, bridge: reinforced_bridge}
   - {tags: {highway: [primary, primary_link, secondary, secondary_link]}, terrain: road, width_m: 8, bridge: reinforced_bridge}
-  - {tags: {highway: [tertiary, tertiary_link]}, terrain: road, width_m: 6, bridge: bridge}
-  - {tags: {highway: [unclassified, residential, living_street, road]}, terrain: road, width_m: 5, bridge: bridge}
-  - {tags: {highway: pedestrian}, terrain: road, width_m: 4, bridge: bridge}
-  - {tags: {highway: track}, terrain: road, width_m: 3, bridge: bridge}
 
 # Placed in order, never on water, on a cell another object holds or on a
 # starting point. Trees and walls stand one per block of 5 × 5 cells
@@ -88,4 +93,4 @@ blocks:
 # (RELIC-17).
 teams:
   2: [[22, 230], [380, 224]]
-relics: [[118, 136], [118, 298], [169, 127], [235, 73], [298, 289]]
+relics: [[136, 127], [118, 298], [205, 124], [208, 181], [298, 289]]
