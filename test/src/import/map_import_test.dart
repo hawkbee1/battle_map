@@ -74,6 +74,90 @@ void main() {
       expect(map.heights[79], 0);
     });
 
+    test('a shrunk map: real positions divided by shrink, real road widths, '
+        'heights divided by height_shrink', () {
+      const lambert = Lambert93();
+      // A point [east] and [south] metres of real ground from the corner.
+      LonLat real(double east, double south) => lambert.unproject(
+        shrunkSpec.originX + east,
+        shrunkSpec.originY - south,
+      );
+      final heights = ByteData(60 * 8 * 4);
+      for (var index = 0; index < 60 * 8; index++) {
+        heights.setFloat32(index * 4, 412.3, Endian.little);
+      }
+      final map = importMap(
+        spec: shrunkSpec,
+        elevationBil: heights.buffer.asUint8List(),
+        osm: OsmExtract(
+          elements: [
+            OsmElement(
+              type: OsmType.node,
+              id: 1,
+              tags: const {'natural': 'tree'},
+              paths: [
+                [real(1010, 50)],
+              ],
+            ),
+            // A track of 6 m, north to south 500 m of ground east.
+            OsmElement(
+              type: OsmType.way,
+              id: 2,
+              tags: const {'highway': 'track', 'width': '6'},
+              paths: [
+                [real(510, -20), real(510, 180)],
+              ],
+            ),
+          ],
+          timestamp: '2026-12-27T00:00:00Z',
+        ),
+        water: const {'river', 'lake'},
+        elevationFetched: '2026-12-27',
+      ).map;
+
+      expect(cellsOf(ofType(map, 'tree')), {(50, 2)});
+      expect(
+        [
+          for (var x = 0; x < 60; x++)
+            if (terrainAt(map, x, 4) == 'road') x,
+        ],
+        [24, 25, 26],
+      );
+      expect(map.heights.toSet(), {1374});
+      expect(map.heights.first * map.spec.heightStepM, closeTo(137.4, 1e-9));
+    });
+
+    test('a file with shrink and height_shrink of 1 imports as one without '
+        'them, byte for byte', () {
+      final elements = [
+        river(),
+        way({'highway': 'primary', 'bridge': 'yes'}, [(2.5, 3.5), (8.5, 3.5)]),
+        area({'landuse': 'forest'}, 0, 0, 3, 3),
+        node({'natural': 'tree'}, 7.5, 1.5),
+      ];
+      SourceMapFiles sourceOf(ImportSpec spec) => importMap(
+        spec: spec,
+        elevationBil: bil(metres: 12.4, set: {3: 20}),
+        osm: OsmExtract(elements: elements, timestamp: '2026-12-27T00:00:00Z'),
+        water: const {'river', 'lake'},
+        elevationFetched: '2026-12-27',
+      ).map.toSource();
+      final plain = sourceOf(testSpec);
+      final ones = sourceOf(
+        ImportSpec.parse(
+          testImportYaml.replaceFirst(
+            'tile_size: 4\n',
+            'tile_size: 4\nshrink: 1\nheight_shrink: 1\n',
+          ),
+        ),
+      );
+
+      expect(ones.mapYaml, plain.mapYaml);
+      expect(ones.heightsPng, plain.heightsPng);
+      expect(ones.terrainPng, plain.terrainPng);
+      expect(ones.objectsYaml, plain.objectsYaml);
+    });
+
     test('refuses an elevation file of the wrong size', () {
       expect(
         () => importTest(const [], elevation: Uint8List(12)),

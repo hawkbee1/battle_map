@@ -168,7 +168,11 @@ final class BlockRule {
 /// The map covers [width] × [depth] cells of [cellSizeM] from its
 /// north-west corner ([originX], [originY]) in Lambert-93 metres; its
 /// heights come from [elevation], in steps of [heightStepM], each the mean
-/// of the [heightMeanCells] × [heightMeanCells] cells around it. Each cell
+/// of the [heightMeanCells] × [heightMeanCells] cells around it. A map
+/// [shrink] times smaller than the real ground (decision 272) covers
+/// [shrink] times the area, each cell [realCellM] of real ground, and its
+/// heights are the real ones divided by [heightShrink]; roads and rivers
+/// keep their real width in the map's metres. Each cell
 /// starts as [ground]; [areas], then [lines], are painted in order, a later
 /// rule over an earlier one, but land never over water. An element takes
 /// the first rule it passes in each list. The [objects] are placed next, in
@@ -194,6 +198,8 @@ final class ImportSpec {
     required this.relics,
     this.heightStepM = 1,
     this.heightMeanCells = 1,
+    this.shrink = 1,
+    this.heightShrink = 1,
     this.blocks = const [],
   });
 
@@ -235,6 +241,10 @@ final class ImportSpec {
           root.child('height_mean_cells').positive,
         true => root.child('height_mean_cells').fail('must be odd'),
       },
+      shrink: root.has('shrink') ? root.child('shrink').positiveNumber : 1,
+      heightShrink: root.has('height_shrink')
+          ? root.child('height_shrink').positiveNumber
+          : 1,
       tileSize: root.has('tile_size') ? root.child('tile_size').positive : 256,
       terrainIndex: terrainIndex,
       ground: terrain(root.child('ground')),
@@ -327,6 +337,17 @@ final class ImportSpec {
   /// The IGN WMS gives heights finer than its grid by repeating them, so
   /// small cells get steps between flat pairs: the mean smooths them out.
   final int heightMeanCells;
+
+  /// How many times smaller than the real ground the map is: 1 unless the
+  /// file gives `shrink`. Positions and areas shrink; widths do not.
+  final double shrink;
+
+  /// How many times lower than the real heights the map's are: 1 unless
+  /// the file gives `height_shrink`.
+  final double heightShrink;
+
+  /// The real ground one cell covers along a side, in metres.
+  double get realCellM => cellSizeM * shrink;
 
   /// The side of a tile, in cells.
   final int tileSize;

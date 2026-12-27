@@ -51,12 +51,12 @@ List<String> attributionOf({
 }
 
 /// The first map from real data (stack decision 5, authoring step 1): the
-/// area of [spec], its heights from [elevationBil] (in steps of its
-/// `heightStepM`, from zero), its terrain and objects from [osm] by the
-/// rules of [spec], and the starting points of [spec]. [water] names the
-/// water terrains: land never covers them and objects never stand on them.
-/// Throws a [MapFormatException] when [elevationBil] does not hold one
-/// height per cell.
+/// area of [spec], its heights from [elevationBil] (divided by its
+/// `heightShrink`, in steps of its `heightStepM`, from zero), its terrain
+/// and objects from [osm] by the rules of [spec], and the starting points
+/// of [spec]. [water] names the water terrains: land never covers them and
+/// objects never stand on them. Throws a [MapFormatException] when
+/// [elevationBil] does not hold one height per cell.
 MapImport importMap({
   required ImportSpec spec,
   required Uint8List elevationBil,
@@ -181,10 +181,11 @@ final class _Importer {
         for (var x = 0; x < width; x++)
           switch (mean(x, y)) {
             null => 0,
-            final metres => (metres / spec.heightStepM).round().clamp(
-              0,
-              0xFFFF,
-            ),
+            final metres =>
+              (metres / spec.heightShrink / spec.heightStepM).round().clamp(
+                0,
+                0xFFFF,
+              ),
           },
     ]);
   }
@@ -198,8 +199,8 @@ final class _Importer {
           for (final (lon, lat) in path)
             if (lambert.project(lon, lat) case (final x, final y))
               (
-                (x - spec.originX) / spec.cellSizeM,
-                (spec.originY - y) / spec.cellSizeM,
+                (x - spec.originX) / spec.realCellM,
+                (spec.originY - y) / spec.realCellM,
               ),
         ],
     ];

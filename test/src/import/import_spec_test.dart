@@ -107,6 +107,13 @@ void main() {
       expect(spec.objects[2].blockCells, 5);
     });
 
+    test('a map smaller than its ground: shrink and height_shrink', () {
+      expect((testSpec.shrink, testSpec.heightShrink), (1, 1));
+      expect(testSpec.realCellM, 10);
+      expect((shrunkSpec.shrink, shrunkSpec.heightShrink), (10, 3));
+      expect((shrunkSpec.cellSizeM, shrunkSpec.realCellM), (2, 20));
+    });
+
     test('defaults: tiles of 256 cells, no rules', () {
       final spec = ImportSpec.parse(
         testImportYaml
@@ -165,6 +172,18 @@ void main() {
           replaced('tile_size: 4\n', 'tile_size: 4\nheight_mean_cells: 2\n'),
         ),
         throwsImport('height_mean_cells', 'must be odd'),
+      );
+      expect(
+        () => ImportSpec.parse(
+          replaced('tile_size: 4\n', 'tile_size: 4\nshrink: 0\n'),
+        ),
+        throwsImport('shrink', 'must be positive'),
+      );
+      expect(
+        () => ImportSpec.parse(
+          replaced('tile_size: 4\n', 'tile_size: 4\nheight_shrink: -3\n'),
+        ),
+        throwsImport('height_shrink', 'must be positive'),
       );
       expect(
         () => ImportSpec.parse(

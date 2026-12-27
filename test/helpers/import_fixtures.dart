@@ -39,6 +39,17 @@ relics: [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7, sky]]
 /// The test import file.
 final ImportSpec testSpec = ImportSpec.parse(testImportYaml);
 
+/// The test import file shrunk as Voiteur is (decision 272): 60 × 8 cells
+/// of 2 m over ten times the ground, heights in decimetres divided by 3.
+final ImportSpec shrunkSpec = ImportSpec.parse(
+  testImportYaml
+      .replaceFirst('width: 10', 'width: 60')
+      .replaceFirst(
+        'cell_size_m: 10',
+        'cell_size_m: 2\nshrink: 10\nheight_shrink: 3\nheight_step_m: 0.1',
+      ),
+);
+
 /// The longitude and latitude of the point [x] columns east and [y] rows
 /// south of the test area's north-west corner.
 LonLat at(double x, double y) => const Lambert93().unproject(

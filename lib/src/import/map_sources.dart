@@ -24,8 +24,8 @@ const _margin = 0.005;
 /// holds the map of [spec].
 (double, double, double, double) boundsOf(ImportSpec spec) {
   const lambert = Lambert93();
-  final east = spec.originX + spec.width * spec.cellSizeM;
-  final south = spec.originY - spec.depth * spec.cellSizeM;
+  final east = spec.originX + spec.width * spec.realCellM;
+  final south = spec.originY - spec.depth * spec.realCellM;
   // A Lambert-93 edge is curved in degrees: its middle is checked too.
   final corners = [
     for (final x in [spec.originX, (spec.originX + east) / 2, east])
@@ -58,9 +58,9 @@ String _degrees(double value) => value.toStringAsFixed(6);
 typedef ElevationRequest = ({int firstRow, int rows, Uri uri});
 
 /// The requests that fetch the heights of [spec]'s map from the IGN WMS,
-/// one value at the centre of each cell, in strips of at most [maxRows]
-/// rows. Throws an [ArgumentError] when the map is wider than the WMS
-/// serves.
+/// one value at the centre of each cell's real ground, in strips of at
+/// most [maxRows] rows. Throws an [ArgumentError] when the map is wider
+/// than the WMS serves.
 List<ElevationRequest> elevationRequests(
   ImportSpec spec, {
   int maxRows = 1000,
@@ -73,7 +73,7 @@ List<ElevationRequest> elevationRequests(
     );
   }
   final rowsPerRequest = math.min(maxRows, ignWmsMaxPixels);
-  final east = spec.originX + spec.width * spec.cellSizeM;
+  final east = spec.originX + spec.width * spec.realCellM;
   return [
     for (var first = 0; first < spec.depth; first += rowsPerRequest)
       if (math.min(rowsPerRequest, spec.depth - first) case final rows)
@@ -90,9 +90,9 @@ List<ElevationRequest> elevationRequests(
               'CRS': 'EPSG:2154',
               'BBOX': [
                 spec.originX,
-                spec.originY - (first + rows) * spec.cellSizeM,
+                spec.originY - (first + rows) * spec.realCellM,
                 east,
-                spec.originY - first * spec.cellSizeM,
+                spec.originY - first * spec.realCellM,
               ].join(','),
               'WIDTH': '${spec.width}',
               'HEIGHT': '$rows',

@@ -15,6 +15,29 @@ void main() {
       }
       expect(north - south, lessThan(0.02));
     });
+
+    test('a shrunk map takes its ground: shrink times its own size', () {
+      final (south, west, north, east) = boundsOf(shrunkSpec);
+      const lambert = Lambert93();
+
+      // 60 cells of 2 m shrunk 10 times: 1,200 m of ground east, 160 south.
+      for (final (x, y) in [(0.0, 0.0), (1200.0, 0.0), (0.0, 160.0)]) {
+        final (lon, lat) = lambert.unproject(
+          shrunkSpec.originX + x,
+          shrunkSpec.originY - y,
+        );
+        expect(lon, inExclusiveRange(west, east));
+        expect(lat, inExclusiveRange(south, north));
+      }
+      final (_, _, _, eastOfUnshrunk) = boundsOf(
+        ImportSpec.parse(
+          testImportYaml
+              .replaceFirst('width: 10', 'width: 60')
+              .replaceFirst('cell_size_m: 10', 'cell_size_m: 2'),
+        ),
+      );
+      expect(east, greaterThan(eastOfUnshrunk));
+    });
   });
 
   test('overpassQuery asks for every key the rules read, with geometry', () {
@@ -57,6 +80,20 @@ void main() {
         'FORMAT': 'image/x-bil;bits=32',
       });
       expect(elevationRequests(testSpec), hasLength(1));
+    });
+
+    test('a shrunk map samples its ground once a cell: every 20 m for '
+        'cells of 2 m shrunk 10 times', () {
+      final request = elevationRequests(shrunkSpec).single.uri;
+
+      expect(
+        request.queryParameters['BBOX'],
+        '400000.0,6899840.0,401200.0,6900000.0',
+      );
+      expect(
+        (request.queryParameters['WIDTH'], request.queryParameters['HEIGHT']),
+        ('60', '8'),
+      );
     });
 
     test('refuses a map wider than the WMS serves', () {
