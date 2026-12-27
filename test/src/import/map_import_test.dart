@@ -261,6 +261,42 @@ void main() {
       ]);
     });
 
+    test('a bridge way goes on along the ways joined one after another '
+        'until one leaves the water', () {
+      final result = importTest([
+        river(width: '30'),
+        // West: a way over the water, then the road to land.
+        way({'highway': 'primary'}, [(5.2, 3.5), (4.5, 3.5)]),
+        way({'highway': 'primary'}, [(0.5, 3.5), (4.5, 3.5)]),
+        way({'highway': 'primary', 'bridge': 'yes'}, [(5.2, 3.5), (5.8, 3.5)]),
+        // East: the same, the other way round.
+        way({'highway': 'primary'}, [(6.5, 3.5), (5.8, 3.5)]),
+        way({'highway': 'primary'}, [(9.5, 3.5), (6.5, 3.5)]),
+      ]);
+
+      expect(ofType(result.map, 'reinforced_bridge').map((b) => b.cells), [
+        [const CellRef(4, 3), const CellRef(5, 3), const CellRef(6, 3)],
+      ]);
+    });
+
+    test('a bridge holds each water cell of its way once', () {
+      final map = importTest([
+        river(width: '30'),
+        // Down and back up the river's middle column on the way across.
+        way(
+          {'highway': 'primary', 'bridge': 'yes'},
+          [(2.5, 3.5), (5.5, 3.5), (5.5, 4.5), (5.5, 3.5), (8.5, 3.5)],
+        ),
+      ]).map;
+
+      expect(ofType(map, 'reinforced_bridge').single.cells, const [
+        CellRef(4, 3),
+        CellRef(5, 3),
+        CellRef(5, 4),
+        CellRef(6, 3),
+      ]);
+    });
+
     test('leaves out the crossings with no land at an end, or across '
         'another bridge, and reports them', () {
       final result = importTest([

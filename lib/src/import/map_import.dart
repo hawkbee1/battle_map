@@ -312,17 +312,35 @@ final class _Importer {
       final skipped = <String>[];
       for (final way in _taking(ways, filters, index)) {
         final path = way.paths.single;
-        // The cells of the way joined at [end], from [end] when [from].
+        // The cells of the ways joined one after another at [end], from
+        // [end] when [from], as far as the first that leaves the water: on
+        // a shrunk map, the road beyond a bridge can take several short
+        // ways to cross the river's band.
         List<(int, int)> joined(LonLat end, {required bool from}) {
-          for (final other in byEnd[end]!) {
-            if (identical(other, way)) continue;
+          final outward = <(int, int)>[];
+          final walked = {way};
+          var at = end;
+          while (true) {
+            final other = byEnd[at]!
+                .where((o) => !walked.contains(o))
+                .firstOrNull;
+            if (other == null) break;
+            walked.add(other);
             final points = projected[other]!.single;
-            final startsThere = other.paths.single.first == end;
-            return cellsAlong(
-              startsThere == from ? points : points.reversed.toList(),
+            final startsThere = other.paths.single.first == at;
+            final cells = cellsAlong(
+              startsThere ? points : points.reversed.toList(),
             );
+            outward.addAll(outward.isEmpty ? cells : cells.skip(1));
+            if (outward.isEmpty ||
+                !onMap(outward.last) ||
+                !isWater(outward.last)) {
+              break;
+            }
+            final path = other.paths.single;
+            at = startsThere ? path.last : path.first;
           }
-          return const [];
+          return from ? outward : outward.reversed.toList();
         }
 
         final before = joined(path.first, from: false);
@@ -351,7 +369,8 @@ final class _Importer {
           while (last + 1 < cells.length && water(last + 1)) {
             last++;
           }
-          final span = cells.sublist(first, last + 1);
+          // Each cell once: a way can wind back over a cell of the water.
+          final span = {...cells.sublist(first, last + 1)}.toList();
           final (x, y) = span.first;
           if (span.every(bridged.contains)) continue;
           if (first == 0 ||
